@@ -156,7 +156,8 @@ def pca(filtered_df, conditions, arg_dic):
     fig.savefig(
         f'{arg_dic["paths"]["out"]}/PCA_plot.png',
         dpi=300,
-        bbox_inches="tight"
+        bbox_inches="tight",
+        bbox_extra_artists=[strain_legend],
     )
 
     plt.close(fig)
