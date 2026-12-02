@@ -116,7 +116,7 @@ def write_mgf_entry(f, mz, inten, precursor_mz, precursor_charge, rt_seconds, ti
     if precursor_charge:
         f.write(f"CHARGE={abs(int(precursor_charge))}+\n")
     f.write(f"RTINSECONDS={rt_seconds:.4f}\n")
-    f.write(f"MERGED_SCANS={n_scans_merged}/{n_scans_in_block}\n")
+    f.write(f"MERGED_SCANS={n_scans_merged}\n")
     f.write(f"COLLISION_ENERGY={collision_energy}\n")
     order = np.argsort(mz)
     for m, i in zip(mz[order], inten[order]):
