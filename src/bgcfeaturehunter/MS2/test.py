@@ -2,7 +2,6 @@ import pyopenms as oms
 from collections import defaultdict
 import numpy as np
 
-
 def make_merger():
     merger = oms.SpectraMerger()
     param = merger.getParameters()
@@ -34,6 +33,7 @@ def get_and_merge_spectrum(merger, mzml):
 
     merged = []
     for ce, scans in by_ce.items():
+        scans_by_native_id = {s.getNativeID(): s for s in scans}
         sub = oms.MSExperiment()
         for s in scans:
             sub.addSpectrum(s)
@@ -44,7 +44,9 @@ def get_and_merge_spectrum(merger, mzml):
         out = [s for s in sub if s.getMSLevel() == 2]
 
         print(f"CE {ce}: {n_before} scans -> {len(out)} merged")
-        merged.extend((ce, n_before, s) for s in out)
+        for s in out:
+            member_scans = [scans_by_native_id[native_id] for native_id in s.getNativeID().split(",")]
+            merged.append((ce, n_before, s, member_scans))
 
     return merged
 
@@ -85,6 +87,28 @@ def keep_below_precursor(mz, intensity, precursor_mz, above_precursor):
     return mz[below], intensity[below]
 
 
+def peaks_present_in_scan(consensus_mz, scan_mz, tolerance_da):
+    right = np.clip(np.searchsorted(scan_mz, consensus_mz), 1, len(scan_mz) - 1)
+    nearest_distance = np.minimum(
+        np.abs(scan_mz[right - 1] - consensus_mz),
+        np.abs(scan_mz[right] - consensus_mz),
+    )
+    return nearest_distance <= tolerance_da
+
+
+def filter_reproducible_peaks(mz, intensity, member_scans, tolerance_da, min_scan_fraction):
+
+    member_mz_arrays = [np.sort(scan.get_peaks()[0]) for scan in member_scans]
+    usable_mz_arrays = [scan_mz for scan_mz in member_mz_arrays if len(scan_mz) >= 2]
+    if not usable_mz_arrays:
+        return mz, intensity
+
+    counts = sum(peaks_present_in_scan(mz, scan_mz, tolerance_da) for scan_mz in usable_mz_arrays)
+    reproducible = counts / len(member_scans) >= min_scan_fraction
+    return mz[reproducible], intensity[reproducible]
+
+
+
 def write_mgf_entry(f, mz, inten, precursor_mz, precursor_charge, rt_seconds, title, n_scans_merged, n_scans_in_block, collision_energy):
     f.write("BEGIN IONS\n")
     f.write(f"TITLE={title}\n")
@@ -100,12 +124,13 @@ def write_mgf_entry(f, mz, inten, precursor_mz, precursor_charge, rt_seconds, ti
     f.write("END IONS\n\n")
 
 
-def write_mgf(ms2_blocks, out_path, source_name, tolerance_da):
+def write_mgf(ms2_blocks, out_path, source_name, tolerance_da, min_scan_fraction=0.2):
     with open(out_path, "w") as f:
-        for index, (ce, n_scans_in_block, spectrum) in enumerate(ms2_blocks, start=1):
+        for index, (ce, n_scans_in_block, spectrum,member_scans) in enumerate(ms2_blocks, start=1):
             precursor = spectrum.getPrecursors()[0]
             mz, intensity = spectrum.get_peaks()
             mz, intensity = collapse_peaks(mz, intensity, tolerance_da)
+            mz, intensity = filter_reproducible_peaks(mz, intensity, member_scans, tolerance_da, min_scan_fraction)
             mz, intensity = keep_below_precursor(mz, intensity, precursor.getMZ(), above_precursor=2)
             mz, intensity = filter_low_intensities(mz, intensity,precursor.getMZ())
             if len(mz) == 0:
