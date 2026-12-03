@@ -38,6 +38,7 @@ def get_args():
 
     parser.add_argument('--ms2_dir', type=str, default=None, help="path to the directory containing your MS2 targeted acquisition")
     parser.add_argument('--ms2_only', action='store_true', help='Skip the comparative analysis, and only do the targeted MS2 analysis')
+    parser.add_argument('--ms2_binning_tolerance', type=float, default=0.05, help="Tolerance (Da) for two peaks to be binned within the same peak, for MS2 fragments")
 
     args = parser.parse_args()
 
@@ -133,9 +134,12 @@ def main():
             "out" : args.out,
             "elemental_featurefile" : args.elemental_feature_file,
         },
-        "elemental_single" : args.elemental_single
+        "ms2_binning_tolerance" : args.ms2_binning_tolerance,
+        "elemental_single" : args.elemental_single,
     }
-    
+
+
+
     if args.ms2_only:
         from bgcfeaturehunter.ms2 import make_ms2_consensus
         from bgcfeaturehunter.ms2 import visuals_mgf

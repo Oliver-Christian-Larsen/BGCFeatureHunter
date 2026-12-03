@@ -18,6 +18,7 @@ def make_merger():
 
     return merger
 
+
 def get_ce(scan):
     p = scan.getPrecursors()[0]
     ce = p.getMetaValue("collision energy")
@@ -86,6 +87,7 @@ def filter_low_intensities(mz, intensity, precursor_mz, relative_cutoff=0.02):
     above_cutoff = intensity > relative_cutoff * fragment_intensity.max()
     return mz[above_cutoff], intensity[above_cutoff]
 
+
 def remove_above_precursor(mz, intensity, precursor_mz, above_precursor):
     below = mz < precursor_mz + above_precursor
     return mz[below], intensity[below]
@@ -150,6 +152,7 @@ def write_mgf(ms2_blocks, out_path, tolerance_da, min_scan_fraction=0.2):
                 collision_energy=ce,
             )
 
+
 def main(ms2_filepath,arg_dic):
     ms2_mzml = glob.glob(os.path.join(ms2_filepath, "*mzML"))
 
@@ -165,8 +168,7 @@ def main(ms2_filepath,arg_dic):
     
         ms2_blocks = get_and_merge_spectrum(merger,file,filename_no_ext)
 
-        write_mgf(ms2_blocks, out_mgf_file, tolerance_da=0.05)
-
+        write_mgf(ms2_blocks, out_mgf_file, tolerance_da=arg_dic["ms2_binning_tolerance"])
 
 if __name__ == "__main__":
     main(ms2_filepath,arg_dic)
