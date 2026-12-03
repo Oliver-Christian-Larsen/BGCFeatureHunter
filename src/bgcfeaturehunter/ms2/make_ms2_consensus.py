@@ -80,13 +80,13 @@ def collapse_peaks(mz, intensity, tolerance_da):
 
 
 def filter_low_intensities(mz, intensity, precursor_mz, relative_cutoff=0.02):
-    _, fragment_intensity = keep_below_precursor(mz, intensity, precursor_mz, above_precursor=-0.5)
+    _, fragment_intensity = remove_above_precursor(mz, intensity, precursor_mz, above_precursor=-0.5)
     if len(fragment_intensity) == 0:
         return mz, intensity
     above_cutoff = intensity > relative_cutoff * fragment_intensity.max()
     return mz[above_cutoff], intensity[above_cutoff]
 
-def keep_below_precursor(mz, intensity, precursor_mz, above_precursor):
+def remove_above_precursor(mz, intensity, precursor_mz, above_precursor):
     below = mz < precursor_mz + above_precursor
     return mz[below], intensity[below]
 
@@ -134,7 +134,7 @@ def write_mgf(ms2_blocks, out_path, tolerance_da, min_scan_fraction=0.2):
             mz, intensity = spectrum.get_peaks()
             mz, intensity = collapse_peaks(mz, intensity, tolerance_da)
             mz, intensity = filter_reproducible_peaks(mz, intensity, member_scans, tolerance_da, min_scan_fraction)
-            mz, intensity = keep_below_precursor(mz, intensity, precursor.getMZ(), above_precursor=2)
+            mz, intensity = remove_above_precursor(mz, intensity, precursor.getMZ(), above_precursor=2)
             mz, intensity = filter_low_intensities(mz, intensity,precursor.getMZ())
             if len(mz) == 0:
                 continue
