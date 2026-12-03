@@ -39,13 +39,19 @@ def get_args():
     parser.add_argument('--ms2_dir', type=str, default=None, help="path to the directory containing your MS2 targeted acquisition")
     parser.add_argument('--ms2_only', action='store_true', help='Skip the comparative analysis, and only do the targeted MS2 analysis')
 
+    if args.elemental_feature_file is not None and not args.elemental:
+        parser.error("--elemental_feature_file requires --elemental")
+    
+    if args.elemental_feature_file is None:
+        args.elemental_feature_file = os.path.join(args.out, "unique_features.csv")
+
     args = parser.parse_args()
 
 
     return args
 
 
-def comparative_pipeline(args,config):
+def comparative_pipeline(args,config,arg_dic):
     
     print("Loading relevant libraies")
     from bgcfeaturehunter.scripts import classify_files
@@ -129,22 +135,23 @@ def main():
     
     if args.ms2_only:
         from bgcfeaturehunter.ms2 import make_ms2_consensus
+        from bgcfeaturehunter.ms2 import visuals_mgf
         ms2_filepath = args.ms2_dir
 
         make_ms2_consensus.main(ms2_filepath,arg_dic)
 
+        visuals_mgf.main(arg_dic)
+
     elif args.ms2_dir is not None:
-        comparative_pipeline(args,config)
+        from bgcfeaturehunter.ms2 import make_ms2_consensus
+        from bgcfeaturehunter.ms2 import visuals_mgf
+        comparative_pipeline(args,config,arg_dic)
         make_ms2_consensus.main(ms2_filepath,arg_dic)
 
     else:
-        comparative_pipeline(args,config)
+        comparative_pipeline(args,config,arg_dic)
 
-    if args.elemental_feature_file is not None and not args.elemental:
-        parser.error("--elemental_feature_file requires --elemental")
-    
-    if args.elemental_feature_file is None:
-        args.elemental_feature_file = os.path.join(args.out, "unique_features.csv")
+
     
 
     
