@@ -3,6 +3,8 @@ from collections import defaultdict
 import numpy as np
 import glob as glob
 import os
+from pathlib import Path
+
 
 
 def make_merger():
@@ -13,7 +15,6 @@ def make_merger():
     param.setValue("mz_binning_width_unit", "Da")
     param.setValue("mz_binning_width", 0.05)
     merger.setParameters(param)
-    print(merger.getParameters())
 
     return merger
 
@@ -25,7 +26,7 @@ def get_ce(scan):
     return None
 
 
-def get_and_merge_spectrum(merger, mzml):
+def get_and_merge_spectrum(merger, mzml,filename_no_ext):
     exp = oms.MSExperiment()
     oms.MzMLFile().load(mzml, exp)
 
@@ -49,7 +50,7 @@ def get_and_merge_spectrum(merger, mzml):
         print(f"CE {ce}: {n_before} scans -> {len(out)} merged")
         for s in out:
             member_scans = [scans_by_native_id[native_id] for native_id in s.getNativeID().split(",")]
-            merged.append((ce, n_before, s, member_scans))
+            merged.append((ce, n_before, s, member_scans,filename_no_ext))
 
     return merged
 
@@ -126,9 +127,9 @@ def write_mgf_entry(f, mz, inten, precursor_mz, precursor_charge, rt_seconds, ti
     f.write("END IONS\n\n")
 
 
-def write_mgf(ms2_blocks, out_path, source_name, tolerance_da, min_scan_fraction=0.2):
+def write_mgf(ms2_blocks, out_path, tolerance_da, min_scan_fraction=0.2):
     with open(out_path, "a") as f:
-        for index, (ce, n_scans_in_block, spectrum,member_scans) in enumerate(ms2_blocks, start=1):
+        for index, (ce, n_scans_in_block, spectrum,member_scans,filename_no_ext) in enumerate(ms2_blocks, start=1):
             precursor = spectrum.getPrecursors()[0]
             mz, intensity = spectrum.get_peaks()
             mz, intensity = collapse_peaks(mz, intensity, tolerance_da)
@@ -143,7 +144,7 @@ def write_mgf(ms2_blocks, out_path, source_name, tolerance_da, min_scan_fraction
                 precursor_mz=precursor.getMZ(),
                 precursor_charge=precursor.getCharge(),
                 rt_seconds=spectrum.getRT(),
-                title=f"{source_name}_{index}_CE{ce}",
+                title=f"{filename_no_ext}_consensusspectrum_{index}",
                 n_scans_merged=len(spectrum.getNativeID().split(",")),
                 n_scans_in_block=n_scans_in_block,
                 collision_energy=ce,
@@ -158,11 +159,13 @@ def main(ms2_filepath,arg_dic):
 
     for file in ms2_mzml:
 
+        filename_no_ext = Path(file).stem
+
         merger = make_merger()
     
-        ms2_blocks = get_and_merge_spectrum(merger,file)
+        ms2_blocks = get_and_merge_spectrum(merger,file,filename_no_ext)
 
-    write_mgf(ms2_blocks, out_mgf_file, source_name="test", tolerance_da=0.05)
+        write_mgf(ms2_blocks, out_mgf_file, tolerance_da=0.05)
 
 
 if __name__ == "__main__":
