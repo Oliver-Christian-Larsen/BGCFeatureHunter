@@ -43,20 +43,14 @@ def get_args():
 
     args = parser.parse_args()
 
-    if args.ms2_only and args.ms2_dir is None:
-        raise ValueError("You need to submit MS2 spectra to run the MS2 analysis. Submit using the '--ms2_dir' flag.")
 
     return args
 
 
-def main():    
-    
-    if args.elemental_feature_file is not None and not args.elemental:
-        parser.error("--elemental_feature_file requires --elemental")
-    
-    if args.elemental_feature_file is None:
-        args.elemental_feature_file = os.path.join(args.out, "unique_features.csv")
-    
+
+
+def comparative_pipeline():
+
     arg_dic = {
         "strain" : {
             "KO" : args.ko, 
@@ -131,9 +125,12 @@ def main():
         else:
             pipe = waterfall.WaterfallPipeline(arg_dic, classified_files)
             pipe.run(arg_dic, config)
+
+
+def main():    
     
-if __name__ == "__main__":
     args = get_args()
+    
     if args.ms2_only:
         from bgcfeaturehunter.ms2 import make_ms2_consensus
         ms2_filepath = args.ms2_dir
@@ -142,6 +139,13 @@ if __name__ == "__main__":
 
 
 
+    if args.elemental_feature_file is not None and not args.elemental:
+        parser.error("--elemental_feature_file requires --elemental")
+    
+    if args.elemental_feature_file is None:
+        args.elemental_feature_file = os.path.join(args.out, "unique_features.csv")
+    
 
-    else:
-        main()
+    
+if __name__ == "__main__":
+    main()
