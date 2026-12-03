@@ -2,6 +2,7 @@ import pyopenms as oms
 from collections import defaultdict
 import numpy as np
 import glob as glob
+import os
 
 
 def make_merger():
@@ -126,7 +127,7 @@ def write_mgf_entry(f, mz, inten, precursor_mz, precursor_charge, rt_seconds, ti
 
 
 def write_mgf(ms2_blocks, out_path, source_name, tolerance_da, min_scan_fraction=0.2):
-    with open(out_path, "w") as f:
+    with open(out_path, "a") as f:
         for index, (ce, n_scans_in_block, spectrum,member_scans) in enumerate(ms2_blocks, start=1):
             precursor = spectrum.getPrecursors()[0]
             mz, intensity = spectrum.get_peaks()
@@ -148,17 +149,21 @@ def write_mgf(ms2_blocks, out_path, source_name, tolerance_da, min_scan_fraction
                 collision_energy=ce,
             )
 
-def main(ms2_filepath):
+def main(ms2_filepath,arg_dic):
     ms2_mzml = glob.glob(os.path.join(ms2_filepath, "*mzML"))
 
-    mzml = "/home/user/KW_TES_OCL_ox_01_ms2p_111_01_18621_calibrated_centroided.mzML"
+    out_mgf_file = os.path.join(arg_dic["paths"]["out"],"MS2_consensus_spectra.mgf")
 
-    merger = make_merger()
+    open(out_mgf_file, "w").close()
 
-    ms2_blocks = get_and_merge_spectrum(merger,mzml)
+    for file in ms2_mzml:
 
-    write_mgf(ms2_blocks, out_path="./output/test.mgf", source_name="test", tolerance_da=0.05)
+        merger = make_merger()
+    
+        ms2_blocks = get_and_merge_spectrum(merger,file)
+
+    write_mgf(ms2_blocks, out_mgf_file, source_name="test", tolerance_da=0.05)
 
 
 if __name__ == "__main__":
-    main(ms2_filepath)
+    main(ms2_filepath,arg_dic)

@@ -10,8 +10,6 @@ def load_config():
 
 def get_args():
 
-    config = load_config()
-
     parser = argparse.ArgumentParser(description='Allow user to specify specific conditions',formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     parser.add_argument('--media', type=str, nargs='+', help='One or more names of the media used. Use substrings, that are present in the mzML filename, eg. PDA.')
     
@@ -47,31 +45,7 @@ def get_args():
     return args
 
 
-
-
-def comparative_pipeline():
-
-    arg_dic = {
-        "strain" : {
-            "KO" : args.ko, 
-            "WT" : args.wt,
-            "OE" : args.oe,
-        },
-        "display_names": {
-            "KO": args.ko_display,
-            "WT": args.wt_display,
-            "OE": args.oe_display,
-        },
-        "media" : args.media or [],
-        "blank": args.blank,
-        "paths" : {
-            "mzml" : args.mzml,
-            "out" : args.out,
-            "elemental_featurefile" : args.elemental_feature_file,
-        },
-        "elemental_single" : args.elemental_single
-    }
-    
+def comparative_pipeline(args,config):
     
     print("Loading relevant libraies")
     from bgcfeaturehunter.scripts import classify_files
@@ -128,16 +102,43 @@ def comparative_pipeline():
 
 
 def main():    
-    
+    config = load_config()
     args = get_args()
+
+
+    arg_dic = {
+        "strain" : {
+            "KO" : args.ko, 
+            "WT" : args.wt,
+            "OE" : args.oe,
+        },
+        "display_names": {
+            "KO": args.ko_display,
+            "WT": args.wt_display,
+            "OE": args.oe_display,
+        },
+        "media" : args.media or [],
+        "blank": args.blank,
+        "paths" : {
+            "mzml" : args.mzml,
+            "out" : args.out,
+            "elemental_featurefile" : args.elemental_feature_file,
+        },
+        "elemental_single" : args.elemental_single
+    }
     
     if args.ms2_only:
         from bgcfeaturehunter.ms2 import make_ms2_consensus
         ms2_filepath = args.ms2_dir
 
-        make_ms2_consensus.main(ms2_filepath)
+        make_ms2_consensus.main(ms2_filepath,arg_dic)
 
+    elif args.ms2_dir is not None:
+        comparative_pipeline(args,config)
+        make_ms2_consensus.main(ms2_filepath,arg_dic)
 
+    else:
+        comparative_pipeline(args,config)
 
     if args.elemental_feature_file is not None and not args.elemental:
         parser.error("--elemental_feature_file requires --elemental")
