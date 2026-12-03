@@ -7,13 +7,13 @@ from pathlib import Path
 
 
 
-def make_merger():
+def make_merger(tolerance_da):
     merger = oms.SpectraMerger()
     param = merger.getParameters()
-    param.setValue("precursor_method:mz_tolerance", 0.1)  
+    param.setValue("precursor_method:mz_tolerance", tolerance_da)  
     param.setValue("precursor_method:rt_tolerance", 10.0)
     param.setValue("mz_binning_width_unit", "Da")
-    param.setValue("mz_binning_width", 0.05)
+    param.setValue("mz_binning_width", tolerance_da)
     merger.setParameters(param)
 
     return merger
@@ -154,6 +154,10 @@ def write_mgf(ms2_blocks, out_path, tolerance_da, min_scan_fraction=0.2):
 
 
 def main(ms2_filepath,arg_dic):
+    tolerance_da = arg_dic["ms2_binning_tolerance"]
+    merger = make_merger(tolerance_da)
+
+
     ms2_mzml = glob.glob(os.path.join(ms2_filepath, "*mzML"))
 
     out_mgf_file = os.path.join(arg_dic["paths"]["out"],"MS2_consensus_spectra.mgf")
@@ -164,11 +168,10 @@ def main(ms2_filepath,arg_dic):
 
         filename_no_ext = Path(file).stem
 
-        merger = make_merger()
     
         ms2_blocks = get_and_merge_spectrum(merger,file,filename_no_ext)
 
-        write_mgf(ms2_blocks, out_mgf_file, tolerance_da=arg_dic["ms2_binning_tolerance"])
+        write_mgf(ms2_blocks, out_mgf_file, tolerance_da=tolerance_da)
 
 if __name__ == "__main__":
     main(ms2_filepath,arg_dic)
