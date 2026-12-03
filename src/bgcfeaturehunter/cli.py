@@ -39,13 +39,15 @@ def get_args():
     parser.add_argument('--ms2_dir', type=str, default=None, help="path to the directory containing your MS2 targeted acquisition")
     parser.add_argument('--ms2_only', action='store_true', help='Skip the comparative analysis, and only do the targeted MS2 analysis')
 
+    args = parser.parse_args()
+
+
     if args.elemental_feature_file is not None and not args.elemental:
         parser.error("--elemental_feature_file requires --elemental")
     
     if args.elemental_feature_file is None:
         args.elemental_feature_file = os.path.join(args.out, "unique_features.csv")
 
-    args = parser.parse_args()
 
 
     return args
