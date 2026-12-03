@@ -48,7 +48,8 @@ def get_args():
     if args.elemental_feature_file is None:
         args.elemental_feature_file = os.path.join(args.out, "unique_features.csv")
 
-
+    if args.ms2_only and args.ms2_dir is None:
+        parser.error("--ms2_only requires --ms2_dir")
 
     return args
 
@@ -141,21 +142,21 @@ def main():
         ms2_filepath = args.ms2_dir
 
         make_ms2_consensus.main(ms2_filepath,arg_dic)
-
         visuals_mgf.main(arg_dic)
 
     elif args.ms2_dir is not None:
         from bgcfeaturehunter.ms2 import make_ms2_consensus
         from bgcfeaturehunter.ms2 import visuals_mgf
+        ms2_filepath = args.ms2_dir
+
         comparative_pipeline(args,config,arg_dic)
         make_ms2_consensus.main(ms2_filepath,arg_dic)
+        visuals_mgf.main(arg_dic)
 
     else:
         comparative_pipeline(args,config,arg_dic)
 
 
-    
 
-    
 if __name__ == "__main__":
     main()
