@@ -1,6 +1,8 @@
 import pyopenms as oms
 from collections import defaultdict
 import numpy as np
+import glob as glob
+
 
 def make_merger():
     merger = oms.SpectraMerger()
@@ -108,7 +110,6 @@ def filter_reproducible_peaks(mz, intensity, member_scans, tolerance_da, min_sca
     return mz[reproducible], intensity[reproducible]
 
 
-
 def write_mgf_entry(f, mz, inten, precursor_mz, precursor_charge, rt_seconds, title, n_scans_merged, n_scans_in_block, collision_energy):
     f.write("BEGIN IONS\n")
     f.write(f"TITLE={title}\n")
@@ -147,7 +148,9 @@ def write_mgf(ms2_blocks, out_path, source_name, tolerance_da, min_scan_fraction
                 collision_energy=ce,
             )
 
-def main():
+def main(ms2_filepath):
+    ms2_mzml = glob.glob(os.path.join(ms2_filepath, "*mzML"))
+
     mzml = "/home/user/KW_TES_OCL_ox_01_ms2p_111_01_18621_calibrated_centroided.mzML"
 
     merger = make_merger()
@@ -157,4 +160,5 @@ def main():
     write_mgf(ms2_blocks, out_path="./output/test.mgf", source_name="test", tolerance_da=0.05)
 
 
-main()
+if __name__ == "__main__":
+    main(ms2_filepath)

@@ -8,9 +8,7 @@ def load_config():
 
     return yaml.safe_load(config)
 
-
-
-def main():
+def get_args():
 
     config = load_config()
 
@@ -38,9 +36,20 @@ def main():
     parser.add_argument('--elemental_single', action='store_true', help='If you want molecular formula calculation for single ions. Only runs if --elemental is used')
     
     parser.add_argument('--elemental_feature_file', type=str, default=None, help='The feature file you want to calculate molecular formulas for. Defaults to <out>/unique_features.csv')
-    
+
+
+    parser.add_argument('--ms2_dir', type=str, default=None, help="path to the directory containing your MS2 targeted acquisition")
+    parser.add_argument('--ms2_only', action='store_true', help='Skip the comparative analysis, and only do the targeted MS2 analysis')
+
     args = parser.parse_args()
-    
+
+    if args.ms2_only and args.ms2_dir is None:
+        raise ValueError("You need to submit MS2 spectra to run the MS2 analysis. Submit using the '--ms2_dir' flag.")
+
+    return args
+
+
+def main():    
     
     if args.elemental_feature_file is not None and not args.elemental:
         parser.error("--elemental_feature_file requires --elemental")
@@ -124,4 +133,15 @@ def main():
             pipe.run(arg_dic, config)
     
 if __name__ == "__main__":
-    main()
+    args = get_args()
+    if args.ms2_only:
+        from bgcfeaturehunter.ms2 import make_ms2_consensus
+        ms2_filepath = args.ms2_dir
+
+        make_ms2_consensus.main(ms2_filepath)
+
+
+
+
+    else:
+        main()
