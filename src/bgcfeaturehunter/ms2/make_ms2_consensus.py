@@ -179,6 +179,9 @@ def main(ms2_filepath,arg_dic):
 
     ms2_mzml = glob.glob(os.path.join(ms2_filepath, "*mzML"))
 
+    if len(ms2_mzml) == 0:
+        raise FileNotFoundError(f"No mzML files are found within the '{ms2_filepath}' path")
+
     out_mgf_file = os.path.join(arg_dic["paths"]["out"],"MS2_consensus_spectra.mgf")
 
     open(out_mgf_file, "w").close()
