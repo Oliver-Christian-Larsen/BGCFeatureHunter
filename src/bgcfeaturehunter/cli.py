@@ -145,10 +145,16 @@ def main():
     if args.ms2_only:
         from bgcfeaturehunter.ms2 import make_ms2_consensus
         from bgcfeaturehunter.ms2 import visuals_mgf
+        from bgcfeaturehunter.ms2 import mln as molecular_network
+
         ms2_filepath = args.ms2_dir
 
         make_ms2_consensus.main(ms2_filepath,arg_dic)
         visuals_mgf.main(arg_dic)
+
+        molecular_network.main(arg_dic)
+
+
 
     elif args.ms2_dir is not None:
         from bgcfeaturehunter.ms2 import make_ms2_consensus
