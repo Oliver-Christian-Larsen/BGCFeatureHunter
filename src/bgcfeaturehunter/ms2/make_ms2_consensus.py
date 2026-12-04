@@ -7,18 +7,6 @@ from pathlib import Path
 
 
 
-def make_merger(tolerance_da):
-    merger = oms.SpectraMerger()
-    param = merger.getParameters()
-    param.setValue("precursor_method:mz_tolerance", tolerance_da)  
-    param.setValue("precursor_method:rt_tolerance", 10.0)
-    param.setValue("mz_binning_width_unit", "Da")
-    param.setValue("mz_binning_width", tolerance_da)
-    merger.setParameters(param)
-
-    return merger
-
-
 def get_ce(scan):
     p = scan.getPrecursors()[0]
     ce = p.getMetaValue("collision energy")
@@ -27,7 +15,23 @@ def get_ce(scan):
     return None
 
 
-def get_and_merge_spectrum(merger, mzml,filename_no_ext):
+def group_by_precursor_and_rt(scans, rt_gap_s):
+    by_precursor = defaultdict(list)
+    for scan in sorted(scans, key=lambda scan: scan.getRT()):
+        by_precursor[round(scan.getPrecursors()[0].getMZ(), 2)].append(scan)
+
+    groups = []
+    for precursor_scans in by_precursor.values():
+        groups.append([precursor_scans[0]])
+        for previous_scan, scan in zip(precursor_scans, precursor_scans[1:]):
+            if scan.getRT() - previous_scan.getRT() > rt_gap_s:
+                groups.append([])
+            groups[-1].append(scan)
+    return groups
+
+
+
+def get_and_merge_spectrum(mzml, filename_no_ext, rt_gap_s):
     exp = oms.MSExperiment()
     oms.MzMLFile().load(mzml, exp)
 
@@ -36,22 +40,17 @@ def get_and_merge_spectrum(merger, mzml,filename_no_ext):
         if s.getMSLevel() == 2 and s.getPrecursors():
             by_ce[get_ce(s)].append(s)
 
+    if None in by_ce:
+        print(f"WARNING: {len(by_ce[None])} MS2 scans in {filename_no_ext} have no collision energy; "
+              "they are grouped together regardless of CE.")
+
     merged = []
     for ce, scans in by_ce.items():
-        scans_by_native_id = {s.getNativeID(): s for s in scans}
-        sub = oms.MSExperiment()
-        for s in scans:
-            sub.addSpectrum(s)
-        sub.sortSpectra(True)
-
-        n_before = sub.size()
-        merger.mergeSpectraPrecursors(sub)
-        out = [s for s in sub if s.getMSLevel() == 2]
-
-        print(f"CE {ce}: {n_before} scans -> {len(out)} merged")
-        for s in out:
-            member_scans = [scans_by_native_id[native_id] for native_id in s.getNativeID().split(",")]
-            merged.append((ce, n_before, s, member_scans,filename_no_ext))
+        groups = group_by_precursor_and_rt(scans, rt_gap_s)
+        print(f"CE {ce}: {len(scans)} scans -> {len(groups)} groups")
+        for member_scans in groups:
+            apex_scan = max(member_scans, key=lambda scan: scan.get_peaks()[1].sum())
+            merged.append((ce, len(scans), apex_scan, member_scans, filename_no_ext))
 
     return merged
 
@@ -131,9 +130,10 @@ def write_mgf_entry(f, mz, inten, precursor_mz, precursor_charge, rt_seconds, ti
 
 def write_mgf(ms2_blocks, out_path, tolerance_da, min_scan_fraction=0.2):
     with open(out_path, "a") as f:
-        for index, (ce, n_scans_in_block, spectrum,member_scans,filename_no_ext) in enumerate(ms2_blocks, start=1):
-            precursor = spectrum.getPrecursors()[0]
-            mz, intensity = spectrum.get_peaks()
+        for index, (ce, n_scans_in_block, apex_scan, member_scans, filename_no_ext) in enumerate(ms2_blocks, start=1):
+            precursor = apex_scan.getPrecursors()[0]
+            mz = np.concatenate([scan.get_peaks()[0] for scan in member_scans])
+            intensity = np.concatenate([scan.get_peaks()[1] for scan in member_scans])
             mz, intensity = collapse_peaks(mz, intensity, tolerance_da)
             mz, intensity = filter_reproducible_peaks(mz, intensity, member_scans, tolerance_da, min_scan_fraction)
             mz, intensity = remove_above_precursor(mz, intensity, precursor.getMZ(), above_precursor=2)
@@ -145,17 +145,19 @@ def write_mgf(ms2_blocks, out_path, tolerance_da, min_scan_fraction=0.2):
                 f, mz, intensity,
                 precursor_mz=precursor.getMZ(),
                 precursor_charge=precursor.getCharge(),
-                rt_seconds=spectrum.getRT(),
+                rt_seconds=apex_scan.getRT(),
                 title=f"{filename_no_ext}_consensusspectrum_{index}",
-                n_scans_merged=len(spectrum.getNativeID().split(",")),
+                n_scans_merged=len(member_scans),
                 n_scans_in_block=n_scans_in_block,
                 collision_energy=ce,
             )
 
 
 def main(ms2_filepath,arg_dic):
+    os.makedirs(arg_dic["paths"]["out"], exist_ok=True)
+    
     tolerance_da = arg_dic["ms2_binning_tolerance"]
-    merger = make_merger(tolerance_da)
+    rt_gap_s = arg_dic["ms2_binning_tolerance_rt"]
 
 
     ms2_mzml = glob.glob(os.path.join(ms2_filepath, "*mzML"))
@@ -169,7 +171,7 @@ def main(ms2_filepath,arg_dic):
         filename_no_ext = Path(file).stem
 
     
-        ms2_blocks = get_and_merge_spectrum(merger,file,filename_no_ext)
+        ms2_blocks = get_and_merge_spectrum(file,filename_no_ext,rt_gap_s)
 
         write_mgf(ms2_blocks, out_mgf_file, tolerance_da=tolerance_da)
 

@@ -39,6 +39,7 @@ def get_args():
     parser.add_argument('--ms2_dir', type=str, default=None, help="path to the directory containing your MS2 targeted acquisition")
     parser.add_argument('--ms2_only', action='store_true', help='Skip the comparative analysis, and only do the targeted MS2 analysis')
     parser.add_argument('--ms2_binning_tolerance', type=float, default=0.05, help="Tolerance (Da) for two peaks to be binned within the same peak, for MS2 fragments")
+    parser.add_argument('--ms2_binning_tolerance_rt', type=float, default=10.0, help="Time to have passed between two MS2 spectra of same precursor m/z / ce pair to make a new consensus group. Must be larger than the time between scans")
 
     args = parser.parse_args()
 
@@ -135,6 +136,7 @@ def main():
             "elemental_featurefile" : args.elemental_feature_file,
         },
         "ms2_binning_tolerance" : args.ms2_binning_tolerance,
+        "ms2_binning_tolerance_rt" : args.ms2_binning_tolerance_rt,
         "elemental_single" : args.elemental_single,
     }
 
