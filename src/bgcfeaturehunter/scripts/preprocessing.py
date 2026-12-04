@@ -71,6 +71,9 @@ def align_feature_maps(feature_maps, filenames):
 
     for i, fmap in enumerate(feature_maps):
         if i == ref_index: continue
+        if fmap.size() == 0:
+            print(f"WARNING: no features in '{filenames[i]}', it is not aligned")
+            continue
         trafo = oms.TransformationDescription()
         aligner.align(fmap, trafo)
         transformer = oms.MapAlignmentTransformer()
