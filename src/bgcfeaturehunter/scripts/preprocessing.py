@@ -169,9 +169,6 @@ def main(config,arg_dic,mzML_files):
         all_features.append(features)
         save_features(features, fname, path, output_path)
 
-        del exp
-        del mass_traces
-        del mass_traces_final
         gc.collect()
 
 
