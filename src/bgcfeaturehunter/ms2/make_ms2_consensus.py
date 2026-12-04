@@ -101,6 +101,24 @@ def peaks_present_in_scan(consensus_mz, scan_mz, tolerance_da):
     return nearest_distance <= tolerance_da
 
 
+def select_eluting_scans(apex_scan, member_scans, tolerance_da, precursor_mz, min_signal_fraction=0.05, n_top_peaks=5):
+    """Trace the summed intensity of the apex scan's n_top_peaks most intense peaks across the
+    member scans, and return the scans where it reaches min_signal_fraction of its maximum."""
+    apex_mz, apex_intensity = apex_scan.get_peaks()
+    apex_mz, apex_intensity = remove_above_precursor(apex_mz, apex_intensity, precursor_mz, above_precursor= -0.5 )
+    top_mz = apex_mz[np.argsort(apex_intensity)[::-1][:n_top_peaks]]
+
+    top_peak_signal = []
+    for scan in member_scans:
+        mz, intensity = scan.get_peaks()
+        near_top_peak = (np.abs(mz[:, None] - top_mz[None, :]) <= tolerance_da).any(axis=1)
+        top_peak_signal.append(intensity[near_top_peak].sum())
+
+    top_peak_signal = np.array(top_peak_signal)
+    eluting = top_peak_signal >= min_signal_fraction * top_peak_signal.max()
+    return [scan for scan, is_eluting in zip(member_scans, eluting) if is_eluting]
+
+
 def filter_reproducible_peaks(mz, intensity, member_scans, tolerance_da, min_scan_fraction):
 
     member_mz_arrays = [np.sort(scan.get_peaks()[0]) for scan in member_scans]
@@ -135,7 +153,8 @@ def write_mgf(ms2_blocks, out_path, tolerance_da, min_scan_fraction=0.2):
             mz = np.concatenate([scan.get_peaks()[0] for scan in member_scans])
             intensity = np.concatenate([scan.get_peaks()[1] for scan in member_scans])
             mz, intensity = collapse_peaks(mz, intensity, tolerance_da)
-            mz, intensity = filter_reproducible_peaks(mz, intensity, member_scans, tolerance_da, min_scan_fraction)
+            eluting_scans = select_eluting_scans(apex_scan, member_scans, tolerance_da, precursor.getMZ(), min_signal_fraction=0.05, n_top_peaks=5)
+            mz, intensity = filter_reproducible_peaks(mz, intensity, eluting_scans, tolerance_da, min_scan_fraction)
             mz, intensity = remove_above_precursor(mz, intensity, precursor.getMZ(), above_precursor=2)
             mz, intensity = filter_low_intensities(mz, intensity,precursor.getMZ())
             if len(mz) == 0:
@@ -152,13 +171,11 @@ def write_mgf(ms2_blocks, out_path, tolerance_da, min_scan_fraction=0.2):
                 collision_energy=ce,
             )
 
-
 def main(ms2_filepath,arg_dic):
     os.makedirs(arg_dic["paths"]["out"], exist_ok=True)
-    
+
     tolerance_da = arg_dic["ms2_binning_tolerance"]
     rt_gap_s = arg_dic["ms2_binning_tolerance_rt"]
-
 
     ms2_mzml = glob.glob(os.path.join(ms2_filepath, "*mzML"))
 
@@ -170,7 +187,6 @@ def main(ms2_filepath,arg_dic):
 
         filename_no_ext = Path(file).stem
 
-    
         ms2_blocks = get_and_merge_spectrum(file,filename_no_ext,rt_gap_s)
 
         write_mgf(ms2_blocks, out_mgf_file, tolerance_da=tolerance_da)
