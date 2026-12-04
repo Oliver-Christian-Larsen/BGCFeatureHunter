@@ -163,6 +163,12 @@ def main(config,arg_dic,mzML_files):
             mass_traces = detect_mass_traces(exp,config)
             mass_traces_final = detect_elution_peaks(mass_traces)
             features = detect_features_from_traces(mass_traces_final,config)
+
+            if features.size() == 0 and not is_blank:
+                raise ValueError(f"No features were detected in '{fname}'. "
+                                 "Check the run manually and remove it from the analysis.")
+
+
             del mass_traces
             del mass_traces_final
         
