@@ -3,6 +3,7 @@ import glob
 import os
 import pandas as pd
 import gc
+from bgcfeaturehunter.scripts.classify_files import find_matches
 
 def detect_mass_traces(exp,config):
     mass_traces = []
@@ -150,9 +151,20 @@ def main(config,arg_dic,mzML_files):
         oms.MzMLFile().load(f_path, exp)
         exp.sortSpectra(True)
 
-        mass_traces = detect_mass_traces(exp,config)
-        mass_traces_final = detect_elution_peaks(mass_traces)
-        features = detect_features_from_traces(mass_traces_final,config)
+        n_ms1_spectra = sum(1 for spectrum in exp if spectrum.getMSLevel() == 1)
+        if n_ms1_spectra < 3:
+            if not find_matches(fname, {"blank": arg_dic["blank"]}):
+                raise ValueError(f"'{fname}' has {n_ms1_spectra} MS1 spectra (at least 3 are needed). "
+                                 "Check the run manually and remove it from the analysis.")
+            print(f"WARNING: blank '{fname}' has {n_ms1_spectra} MS1 spectra; it is kept with no features")
+            features = oms.FeatureMap()
+
+        else:
+            mass_traces = detect_mass_traces(exp,config)
+            mass_traces_final = detect_elution_peaks(mass_traces)
+            features = detect_features_from_traces(mass_traces_final,config)
+            del mass_traces
+            del mass_traces_final
         
         all_features.append(features)
         save_features(features, fname, path, output_path)
