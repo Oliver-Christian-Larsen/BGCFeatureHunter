@@ -1,0 +1,121 @@
+import os
+
+import matplotlib.pyplot as plt
+import matplotlib.ticker as ticker
+import numpy as np
+from matplotlib.backends.backend_pdf import PdfPages
+
+
+
+def _sci_formatter(x, pos):
+    if x == 0:
+        return "0"
+    if abs(x) >= 1e4:
+        exponent = int(np.floor(np.log10(abs(x))))
+        return fr"${x / 10**exponent:.1f}\times10^{{{exponent}}}$"
+    return f"{x:g}"
+
+
+def _parse_collision_energy(value):
+    return None if value == "None" else float(value)
+
+
+def read_mgf(mgf_path):
+    """Read the spectra written by write_mgf_entry into a list of dicts."""
+    spectra = []
+    with open(mgf_path) as f:
+        for line in f:
+            line = line.strip()
+            if line == "BEGIN IONS":
+                params, peaks = {}, []
+            elif line == "END IONS":
+                mz, intensity = np.array(peaks, dtype=float).reshape(-1, 2).T
+                spectra.append({
+                    "title": params["TITLE"],
+                    "precursor_mz": float(params["PEPMASS"].split()[0]),
+                    "rt_seconds": float(params["RTINSECONDS"]),
+                    "collision_energy": _parse_collision_energy(params["COLLISION_ENERGY"]),
+                    "n_merged_scans": int(params["MERGED_SCANS"]),
+                    "mz": mz,
+                    "intensity": intensity,
+                })
+            elif "=" in line:
+                key, value = line.split("=", 1)
+                params[key] = value
+            elif line:
+                peaks.append(line.split()[:2])
+    return spectra
+
+
+def spectrum_title(spectrum):
+    collision_energy = spectrum["collision_energy"]
+    ce_label = f"CE {collision_energy:.1f} eV" if collision_energy is not None else "CE unknown"
+
+    n_scans = spectrum["n_merged_scans"]
+    scan_label = f"Consensus Spectrum of {n_scans} Scans" if n_scans > 1 else "Single Scan Spectrum"
+
+    return (
+        f"Precursor m/z {spectrum['precursor_mz']:.4f}   |   "
+        f"RT {spectrum['rt_seconds'] / 60:.2f} min   |   "
+        f"{ce_label}   |   {scan_label}"
+    )
+
+
+def plot_spectrum(pdf, spectrum):
+    MS2_LABEL_THRESHOLD = 0.2
+    PEAK_COLOR = "steelblue"
+
+
+    mz, intensity = spectrum["mz"], spectrum["intensity"]
+    precursor_mz = spectrum["precursor_mz"]
+    max_intensity = intensity.max()
+
+    fig, ax = plt.subplots(figsize=(12, 5))
+    ax.vlines(mz, 0, intensity, color=PEAK_COLOR, linewidth=1.0, alpha=0.85)
+    ax.plot(mz, intensity, "o", color=PEAK_COLOR, markersize=2.0, zorder=3, alpha=0.85)
+    ax.axvline(precursor_mz, color="dimgray", linestyle=":", linewidth=0.9, alpha=0.6)
+
+    is_labeled = intensity >= MS2_LABEL_THRESHOLD * max_intensity
+    for peak_mz, peak_intensity in zip(mz[is_labeled], intensity[is_labeled]):
+        ax.annotate(
+            f"{peak_mz:.4f}",
+            xy=(peak_mz, peak_intensity),
+            xytext=(0, 6),
+            textcoords="offset points",
+            ha="center",
+            va="bottom",
+            fontsize=7.5,
+            rotation=30,
+        )
+
+    ax.set_xlim(0, precursor_mz * 1.05)
+    ax.set_ylim(0, max_intensity * 1.30)
+    ax.xaxis.set_major_formatter(ticker.FormatStrFormatter("%.0f"))
+    ax.yaxis.set_major_formatter(ticker.FuncFormatter(_sci_formatter))
+    ax.set_xlabel("m/z", fontweight="bold", fontsize=12)
+    ax.set_ylabel("Intensity", fontweight="bold", fontsize=12)
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.set_title(spectrum_title(spectrum), fontsize=9, fontweight="bold", pad=12)
+
+    pdf.savefig(fig, bbox_inches="tight")
+    plt.close(fig)
+
+
+def main(arg_dic):
+    out_dir = arg_dic["paths"]["out"]
+    mgf_path = os.path.join(out_dir, "MS2_consensus_spectra.mgf")
+    pdf_path = os.path.join(out_dir, "MS2_consensus_spectra.pdf")
+
+    spectra = read_mgf(mgf_path)
+    print(f"Read {len(spectra)} spectra from {mgf_path}")
+
+    with PdfPages(pdf_path) as pdf:
+        for spectrum in spectra:
+            print(f"  {spectrum['title']}  m/z {spectrum['precursor_mz']:.4f}  {len(spectrum['mz'])} peaks")
+            plot_spectrum(pdf, spectrum)
+
+    print(f"Done. {len(spectra)} pages written -> {pdf_path}")
+
+
+if __name__ == "__main__":
+    main(arg_dic)

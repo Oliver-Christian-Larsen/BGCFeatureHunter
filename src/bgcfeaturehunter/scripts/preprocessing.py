@@ -3,6 +3,7 @@ import glob
 import os
 import pandas as pd
 import gc
+from bgcfeaturehunter.scripts.classify_files import find_matches
 
 def detect_mass_traces(exp,config):
     mass_traces = []
@@ -71,8 +72,17 @@ def align_feature_maps(feature_maps, filenames):
 
     for i, fmap in enumerate(feature_maps):
         if i == ref_index: continue
+        if fmap.size() == 0:
+            print(f"WARNING: no features in '{filenames[i]}', it is not aligned")
+            continue
         trafo = oms.TransformationDescription()
-        aligner.align(fmap, trafo)
+
+        try:
+            aligner.align(fmap, trafo)
+        except RuntimeError as e:
+            print(f"WARNING: could not align '{filenames[i]}' ({fmap.size()} features): {e}")
+            continue
+
         transformer = oms.MapAlignmentTransformer()
         transformer.transformRetentionTimes(fmap, trafo, True) 
     return feature_maps, ref_filename, ref_index
@@ -147,16 +157,31 @@ def main(config,arg_dic,mzML_files):
         oms.MzMLFile().load(f_path, exp)
         exp.sortSpectra(True)
 
-        mass_traces = detect_mass_traces(exp,config)
-        mass_traces_final = detect_elution_peaks(mass_traces)
-        features = detect_features_from_traces(mass_traces_final,config)
+        n_ms1_spectra = sum(1 for spectrum in exp if spectrum.getMSLevel() == 1)
+        if n_ms1_spectra < 3:
+            if not find_matches(fname, {"blank": arg_dic["blank"]}):
+                raise ValueError(f"'{fname}' has {n_ms1_spectra} MS1 spectra (at least 3 are needed). "
+                                 "Check the run manually and remove it from the analysis.")
+            print(f"WARNING: blank '{fname}' has {n_ms1_spectra} MS1 spectra; it is kept with no features")
+            features = oms.FeatureMap()
+
+        else:
+            mass_traces = detect_mass_traces(exp,config)
+            mass_traces_final = detect_elution_peaks(mass_traces)
+            features = detect_features_from_traces(mass_traces_final,config)
+
+            is_blank = bool(find_matches(fname, {"blank": arg_dic["blank"]}))
+            if features.size() == 0 and not is_blank:
+                raise ValueError(f"No features were detected in '{fname}'. "
+                                 "Check the run manually and remove it from the analysis.")
+
+
+            del mass_traces
+            del mass_traces_final
         
         all_features.append(features)
         save_features(features, fname, path, output_path)
 
-        del exp
-        del mass_traces
-        del mass_traces_final
         gc.collect()
 
 
@@ -168,7 +193,12 @@ def main(config,arg_dic,mzML_files):
     gc.collect()
     
     unfiltered_csv_path = save_consensus_csv_unfiltered(consensus_map, output_path)
+
     print("Preprocessing Complete")
+
+    return ref_file
+
+
 
 if __name__ == "__main__":
     main()

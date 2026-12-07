@@ -8,11 +8,7 @@ def load_config():
 
     return yaml.safe_load(config)
 
-
-
-def main():
-
-    config = load_config()
+def get_args():
 
     parser = argparse.ArgumentParser(description='Allow user to specify specific conditions',formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     parser.add_argument('--media', type=str, nargs='+', help='One or more names of the media used. Use substrings, that are present in the mzML filename, eg. PDA.')
@@ -38,37 +34,29 @@ def main():
     parser.add_argument('--elemental_single', action='store_true', help='If you want molecular formula calculation for single ions. Only runs if --elemental is used')
     
     parser.add_argument('--elemental_feature_file', type=str, default=None, help='The feature file you want to calculate molecular formulas for. Defaults to <out>/unique_features.csv')
-    
+
+
+    parser.add_argument('--ms2_dir', type=str, default=None, help="path to the directory containing your MS2 targeted acquisition")
+    parser.add_argument('--ms2_only', action='store_true', help='Skip the comparative analysis, and only do the targeted MS2 analysis')
+    parser.add_argument('--ms2_binning_tolerance', type=float, default=0.05, help="Tolerance (Da) for two peaks to be binned within the same peak, for MS2 fragments")
+    parser.add_argument('--ms2_binning_tolerance_rt', type=float, default=10.0, help="Time to have passed between two MS2 spectra of same precursor m/z / ce pair to make a new consensus group. Must be larger than the time between scans")
+
     args = parser.parse_args()
-    
-    
+
+
     if args.elemental_feature_file is not None and not args.elemental:
         parser.error("--elemental_feature_file requires --elemental")
     
     if args.elemental_feature_file is None:
         args.elemental_feature_file = os.path.join(args.out, "unique_features.csv")
-    
-    arg_dic = {
-        "strain" : {
-            "KO" : args.ko, 
-            "WT" : args.wt,
-            "OE" : args.oe,
-        },
-        "display_names": {
-            "KO": args.ko_display,
-            "WT": args.wt_display,
-            "OE": args.oe_display,
-        },
-        "media" : args.media or [],
-        "blank": args.blank,
-        "paths" : {
-            "mzml" : args.mzml,
-            "out" : args.out,
-            "elemental_featurefile" : args.elemental_feature_file,
-        },
-        "elemental_single" : args.elemental_single
-    }
-    
+
+    if args.ms2_only and args.ms2_dir is None:
+        parser.error("--ms2_only requires --ms2_dir")
+
+    return args
+
+
+def comparative_pipeline(args,config,arg_dic):
     
     print("Loading relevant libraies")
     from bgcfeaturehunter.scripts import classify_files
@@ -87,7 +75,8 @@ def main():
     
     classified_files,mzml_files,conditions = classify_files.main(arg_dic)
     
-    pp.main(config,arg_dic,mzml_files)
+    ref_file = pp.main(config,arg_dic,mzml_files)
+
     filter_features.main(config,arg_dic,classified_files,conditions)
     
     PCA.main(arg_dic,conditions)
@@ -121,6 +110,69 @@ def main():
         else:
             pipe = waterfall.WaterfallPipeline(arg_dic, classified_files)
             pipe.run(arg_dic, config)
-    
+
+
+def main():    
+    config = load_config()
+    args = get_args()
+
+
+    arg_dic = {
+        "strain" : {
+            "KO" : args.ko, 
+            "WT" : args.wt,
+            "OE" : args.oe,
+        },
+        "display_names": {
+            "KO": args.ko_display,
+            "WT": args.wt_display,
+            "OE": args.oe_display,
+        },
+        "media" : args.media or [],
+        "blank": args.blank,
+        "paths" : {
+            "mzml" : args.mzml,
+            "out" : args.out,
+            "elemental_featurefile" : args.elemental_feature_file,
+        },
+        "ms2_binning_tolerance" : args.ms2_binning_tolerance,
+        "ms2_binning_tolerance_rt" : args.ms2_binning_tolerance_rt,
+        "elemental_single" : args.elemental_single,
+    }
+
+
+
+    if args.ms2_only:
+        from bgcfeaturehunter.ms2 import make_ms2_consensus
+        from bgcfeaturehunter.ms2 import visuals_mgf
+        from bgcfeaturehunter.ms2 import mln as molecular_network
+
+        ms2_filepath = args.ms2_dir
+
+        make_ms2_consensus.main(ms2_filepath,arg_dic)
+        visuals_mgf.main(arg_dic)
+
+        molecular_network.main(arg_dic)
+
+
+
+    elif args.ms2_dir is not None:
+        from bgcfeaturehunter.ms2 import make_ms2_consensus
+        from bgcfeaturehunter.ms2 import visuals_mgf
+        from bgcfeaturehunter.ms2 import mln as molecular_network
+
+        ms2_filepath = args.ms2_dir
+
+        comparative_pipeline(args,config,arg_dic)
+        make_ms2_consensus.main(ms2_filepath,arg_dic)
+        visuals_mgf.main(arg_dic)
+
+        molecular_network.main(arg_dic)
+
+    else:
+        comparative_pipeline(args,config,arg_dic)
+
+
+
 if __name__ == "__main__":
     main()

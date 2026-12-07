@@ -24,7 +24,10 @@ def load_data(arg_dic):
 
 def pca(filtered_df, conditions, arg_dic):
 
+    filtered_df = filtered_df[[s for cols in conditions.values() for s in cols]]
+
     samples = filtered_df.columns
+    
 
     X = StandardScaler().fit_transform(filtered_df.T)
 
