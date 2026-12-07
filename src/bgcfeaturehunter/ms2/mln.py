@@ -49,7 +49,7 @@ def score_all_vs_all(filtered_collection):
 def build_node_table(spectra_collection, filtered_collection):
     summed_intensity = {spectrum.get("title"): spectrum.intensities.sum() for spectrum in spectra_collection}
 
-    nodes = pd.DataFrame(filtered_collection.metadata).reset_index(drop=True)["title", "precursor_mz", "retention_time", "collision_energy", "merged_scans"].copy()
+    nodes = pd.DataFrame(filtered_collection.metadata).reset_index(drop=True)[["title", "precursor_mz", "retention_time", "collision_energy", "merged_scans"]].copy()
     nodes["summed_intensity"] = nodes["title"].map(summed_intensity)
     nodes["log2_intensity"] = np.log2(nodes["summed_intensity"])
     nodes["ce_label"] = [ce_label(ce) for ce in nodes["collision_energy"]]

@@ -165,6 +165,8 @@ def main():
         make_ms2_consensus.main(ms2_filepath,arg_dic)
         visuals_mgf.main(arg_dic)
 
+        molecular_network.main(arg_dic)
+
     else:
         comparative_pipeline(args,config,arg_dic)
 
