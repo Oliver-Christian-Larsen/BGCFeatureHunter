@@ -44,9 +44,6 @@ def unique_features(pos_cols, neg_cols, data,config,arg_dic,oe_cols):
 
             unique_to_oe = is_LFC
 
-
-
-
     else:
         is_absent_in_negative = (data[neg_cols] == 0.0).all(axis=1)
         is_in_positive = (data[pos_cols] > 0.0).any(axis=1)
@@ -59,8 +56,6 @@ def unique_features(pos_cols, neg_cols, data,config,arg_dic,oe_cols):
             present_in_oe = (data[oe_cols] > 0.0).any(axis=1)
 
             unique_to_oe = is_absent_in_negative & present_in_oe
-
-
 
     if unique_to_oe is None:
         keep = unique_features

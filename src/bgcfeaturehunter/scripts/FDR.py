@@ -113,7 +113,7 @@ def labeling_to_conditions(conditions, permutable, labeling):
     return new_conditions
 
 
-def run_labeling(data, config, conditions):
+def run_labeling(data, config, conditions,arg_dic):
     min_ratio = float(config["filter"]["present_ratio"])
     filtered, ratio_matrix = filter_features.filter_cols(conditions, data, min_ratio)
 
@@ -221,13 +221,13 @@ def main(config, arg_dic, conditions):
 
     for label, sweep_config in sweep_points:
         print(f"Running: {label}")
-        real_ids = run_labeling(data, sweep_config, conditions)
+        real_ids = run_labeling(data, sweep_config, conditions, arg_dic)
 
         null_counts = []
         feature_counter = Counter()
         for labeling, distance in labelings:
             perm_conditions = labeling_to_conditions(conditions, permutable, labeling)
-            ids = run_labeling(data, sweep_config, perm_conditions)
+            ids = run_labeling(data, sweep_config, perm_conditions, arg_dic)
             null_counts.append(len(ids))
             feature_counter.update(set(ids))
 
