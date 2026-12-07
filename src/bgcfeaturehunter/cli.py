@@ -129,7 +129,7 @@ def main():
             "OE" : args.oe,
         },
         "preprocessing" : {
-            noise_threshold : args.noise_threshold,
+            "noise_threshold" : args.noise_threshold,
         },
         "display_names": {
             "KO": args.ko_display,
