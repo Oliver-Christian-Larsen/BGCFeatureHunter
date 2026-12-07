@@ -166,7 +166,7 @@ def main(config,arg_dic,mzML_files):
             features = oms.FeatureMap()
 
         else:
-            mass_traces = detect_mass_traces(exp,config)
+            mass_traces = detect_mass_traces(exp,config,arg_dic)
             mass_traces_final = detect_elution_peaks(mass_traces)
             features = detect_features_from_traces(mass_traces_final,config)
 
