@@ -21,7 +21,9 @@ def get_cols(arg_dic,classified_files):
     else:
         return pos_cols, neg_cols
 
-def unique_features(pos_cols, neg_cols, data,config,oe_cols):
+def unique_features(pos_cols, neg_cols, data,config,arg_dic,oe_cols):
+    unique_to_oe = None
+
 
     if config["unique"]["allow_KO_detection"] == True:
         wt = data[pos_cols].mean(axis=1)
@@ -31,15 +33,44 @@ def unique_features(pos_cols, neg_cols, data,config,oe_cols):
 
         unique_features = is_LFC
 
+        if arg_dic["strain"].get("OE") is not None:
+            oe = data[oe_cols].mean(axis=1)
+
+            log2_oe_over_ko = np.log2(oe + 1) - np.log2(ko + 1)
+
+            is_LFC = None
+
+            is_LFC = log2_oe_over_ko > config["unique"]["WT_LFC_to_KO"]
+
+            unique_to_oe = is_LFC
+
+
+
+
     else:
         is_absent_in_negative = (data[neg_cols] == 0.0).all(axis=1)
         is_in_positive = (data[pos_cols] > 0.0).any(axis=1)
         unique_features = is_in_positive & is_absent_in_negative
 
+        if arg_dic["strain"].get("OE") is not None:
+
+            oe = data[oe_cols].mean(axis=1)
+
+            present_in_oe = (data[oe_cols] > 0.0).any(axis=1)
+
+            unique_to_oe = is_absent_in_negative & present_in_oe
+
+
+
+    if unique_to_oe is None:
+        keep = unique_features
+    else:
+        keep = unique_features | unique_to_oe
+
     metadata_cols = data.columns[:4].tolist()
     cols_to_keep = metadata_cols + pos_cols + neg_cols
 
-    filtered_df = data.loc[unique_features, cols_to_keep].copy()
+    filtered_df = data.loc[keep, cols_to_keep].copy()
 
     summary_df = filtered_df[metadata_cols].copy()
 
@@ -71,9 +102,9 @@ def main(config,arg_dic,classified_files):
     
     data = pd.read_csv(f"{arg_dic["paths"]["out"]}/consensus_filtered.csv")
     if arg_dic["strain"].get("OE") is not None:
-        unique_data = unique_features(pos_cols,neg_cols,data,config,oe_cols)
+        unique_data = unique_features(pos_cols,neg_cols,data,config,arg_dic,oe_cols)
     else:
-        unique_data = unique_features(pos_cols,neg_cols,data,config,oe_cols=None)
+        unique_data = unique_features(pos_cols,neg_cols,data,config,arg_dic,oe_cols=None)
 
     unique_data.to_csv(f'{arg_dic["paths"]["out"]}/unique_features.csv', index=False)
 

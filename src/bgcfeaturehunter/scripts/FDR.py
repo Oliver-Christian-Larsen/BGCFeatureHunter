@@ -125,7 +125,7 @@ def run_labeling(data, config, conditions):
         if group == "KO":
             neg_cols += cols
 
-    hits = unique.unique_features(pos_cols, neg_cols, filtered, config, oe_cols=None)
+    hits = unique.unique_features(pos_cols, neg_cols, filtered, config, arg_dic, oe_cols=None)
     return hits["consensus_id"].astype(str).tolist()
 
 
