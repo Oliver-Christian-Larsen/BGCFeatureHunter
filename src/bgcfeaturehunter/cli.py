@@ -159,6 +159,8 @@ def main():
     elif args.ms2_dir is not None:
         from bgcfeaturehunter.ms2 import make_ms2_consensus
         from bgcfeaturehunter.ms2 import visuals_mgf
+        from bgcfeaturehunter.ms2 import mln as molecular_network
+
         ms2_filepath = args.ms2_dir
 
         comparative_pipeline(args,config,arg_dic)

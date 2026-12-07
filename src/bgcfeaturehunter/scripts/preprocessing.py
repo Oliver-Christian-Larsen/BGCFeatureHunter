@@ -76,7 +76,13 @@ def align_feature_maps(feature_maps, filenames):
             print(f"WARNING: no features in '{filenames[i]}', it is not aligned")
             continue
         trafo = oms.TransformationDescription()
-        aligner.align(fmap, trafo)
+
+        try:
+            aligner.align(fmap, trafo)
+        except RuntimeError as e:
+            print(f"WARNING: could not align '{filenames[i]}' ({fmap.size()} features): {e}")
+            continue
+
         transformer = oms.MapAlignmentTransformer()
         transformer.transformRetentionTimes(fmap, trafo, True) 
     return feature_maps, ref_filename, ref_index
@@ -164,6 +170,7 @@ def main(config,arg_dic,mzML_files):
             mass_traces_final = detect_elution_peaks(mass_traces)
             features = detect_features_from_traces(mass_traces_final,config)
 
+            is_blank = bool(find_matches(fname, {"blank": arg_dic["blank"]}))
             if features.size() == 0 and not is_blank:
                 raise ValueError(f"No features were detected in '{fname}'. "
                                  "Check the run manually and remove it from the analysis.")
