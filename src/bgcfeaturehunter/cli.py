@@ -11,6 +11,11 @@ def load_config():
 def get_args():
 
     parser = argparse.ArgumentParser(description='Allow user to specify specific conditions',formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+
+    parser.add_argument('--noise_threshold', type=float, default=10000.0, help="Noise threshold used in the preprocessing pipeline")
+
+    parser.add_argument('--filter_ratio', type=float, default=0.8, help="FIltering ratio. Must be present in X/Y number of samples to be be retained during filtering")
+
     parser.add_argument('--media', type=str, nargs='+', help='One or more names of the media used. Use substrings, that are present in the mzML filename, eg. PDA.')
     
     parser.add_argument('--blank', type=str, help='The substring used to identify the samples from the blank if used. It will be subtracted, so both injection blanks and media backgrounds are accepted (currently does nothing)')
@@ -123,6 +128,9 @@ def main():
             "WT" : args.wt,
             "OE" : args.oe,
         },
+        "preprocessing" : {
+            noise_threshold : args.noise_threshold
+        }
         "display_names": {
             "KO": args.ko_display,
             "WT": args.wt_display,
@@ -138,6 +146,7 @@ def main():
         "ms2_binning_tolerance" : args.ms2_binning_tolerance,
         "ms2_binning_tolerance_rt" : args.ms2_binning_tolerance_rt,
         "elemental_single" : args.elemental_single,
+        "filter_ratio" : args.filter_ratio,
     }
 
 

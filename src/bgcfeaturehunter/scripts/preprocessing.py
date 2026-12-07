@@ -5,13 +5,13 @@ import pandas as pd
 import gc
 from bgcfeaturehunter.scripts.classify_files import find_matches
 
-def detect_mass_traces(exp,config):
+def detect_mass_traces(exp,config,arg_dic):
     mass_traces = []
     mtd = oms.MassTraceDetection()
     mtd.setLogType(oms.LogType.NONE)
     mtd_params = mtd.getDefaults()
-    mtd_params.setValue("mass_error_ppm", float(config["preprocessing"]["mass_trace_ppm"]))  
-    mtd_params.setValue("noise_threshold_int", float(config["preprocessing"]["noise_threshold"])) 
+    mtd_params.setValue("mass_error_ppm", float(config["preprocessing"]["mass_trace_ppm"]))
+    mtd_params.setValue("noise_threshold_int", arg_dic["preprocessing"]["noise_threshold"]) 
     mtd.setParameters(mtd_params)
     mtd.run(exp, mass_traces, 0)
     return mass_traces

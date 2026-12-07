@@ -19,7 +19,7 @@ def filter_cols(conditions, unfiltered, min_ratio):
 def main(config, arg_dic, classified_files,conditions):
     path = arg_dic["paths"]["out"]
     unfiltered = pd.read_csv(f"{path}/consensus_unfiltered.csv")
-    min_ratio = float(config["filter"]["present_ratio"])
+    min_ratio = float(arg_dic["filter_ratio"])
 
 
     filtered, ratio_matrix = filter_cols(conditions, unfiltered, min_ratio)
