@@ -33,7 +33,7 @@ def unique_features(pos_cols, neg_cols, data,config,arg_dic,oe_cols):
 
         unique_features = is_LFC
 
-        if arg_dic["strain"].get("OE") is not None:
+        if oe_cols is not None:
             oe = data[oe_cols].mean(axis=1)
 
             log2_oe_over_ko = np.log2(oe + 1) - np.log2(ko + 1)
@@ -49,8 +49,7 @@ def unique_features(pos_cols, neg_cols, data,config,arg_dic,oe_cols):
         is_in_positive = (data[pos_cols] > 0.0).any(axis=1)
         unique_features = is_in_positive & is_absent_in_negative
 
-        if arg_dic["strain"].get("OE") is not None:
-
+        if oe_cols is not None:
             oe = data[oe_cols].mean(axis=1)
 
             present_in_oe = (data[oe_cols] > 0.0).any(axis=1)
