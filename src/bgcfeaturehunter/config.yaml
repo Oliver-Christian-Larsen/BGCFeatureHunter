@@ -2,9 +2,15 @@ adduct_settings:
   adduct_ppm_diff: 10
   adduct_rt_diff: 5
 adducts:
+  +H2O: +18.01056
   -H2O: -18.01056
+  -2xH2O: -36.02113
+  -NH3 : -17.02655
   K+: 37.95588
   Na+: 21.98194
+  NH4+ : 17.02655
+  +CH2: 14.01565
+  -CH2: -14.01565
 fdr:
   keep_complement: false
   min_distance: 1
@@ -33,6 +39,7 @@ visual_inspection:
 ms1_spectrum:
   default_windows: [adducts]
   mirror_rt_window: 10
+  adduct_min_fraction: 0.05
   presets:
     adducts:  {mz_range: [-50, 40], label_threshold: 0.05}
     isotopes: {mz_range: [-2, 6],   label_threshold: 0.02}

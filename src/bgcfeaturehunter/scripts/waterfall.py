@@ -315,7 +315,7 @@ class WaterfallPipeline:
             )
             visuals_mgf.plot_mirror_spectrum(
                 pdf, top, bottom, target_mz, title, window,
-                config["adducts"], feature_tolerance, difference_tolerance,
+                config["adducts"], feature_tolerance, difference_tolerance, config["ms1_spectrum"]["adduct_min_fraction"]
             )
 
     def run(self,arg_dic,config):
