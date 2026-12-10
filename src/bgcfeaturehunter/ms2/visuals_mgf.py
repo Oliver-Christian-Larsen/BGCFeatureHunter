@@ -60,31 +60,6 @@ def spectrum_title(spectrum):
         f"{ce_label}   |   {scan_label}"
     )
 
-def most_intense_scan(retention_times, target_mz, mz_raw, rt_min, rt_max,intensities, best_scan, best_intensity):
-    """
-    Among MS1 scans with RT in [rt_min, rt_max], find the one whose tallest peak
-    within PPM_TOLERANCE of target_mz is highest.
-    Returns (scan_index, peak_intensity), or (None, 0.0) if no scan has that m/z.
-    """
-    PPM_TOLERANCE = 100
-    mz_tolerance = target_mz * PPM_TOLERANCE * 1e-6
-    first_scan = np.searchsorted(retention_times, rt_min, side="left")
-    last_scan = np.searchsorted(retention_times, rt_max, side="right")
-    print(first_scan,last_scan)
-    print(intensities)
-
-    for scan_index in range(first_scan, last_scan):
-        left = np.searchsorted(mz_raw, target_mz - mz_tolerance)
-        right = np.searchsorted(mz_raw, target_mz + mz_tolerance)
-        print(mz_raw)
-        print(left,right)
-        if left < right:
-            peak_intensity = float(intensities[left:right].max())
-            if peak_intensity > best_intensity:
-                best_scan, best_intensity = scan_index, peak_intensity
-    return best_scan, best_intensity
-
-
 
 def plot_spectrum(pdf, mz, intensity, precursor_mz, title,
                   max_intensity=None, xlim=None, highlight_ppm=None):
