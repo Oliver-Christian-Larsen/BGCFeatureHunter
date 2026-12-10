@@ -8,9 +8,12 @@ def load_config():
 
     return yaml.safe_load(config)
 
-def get_args():
+def get_args(config):
 
-    parser = argparse.ArgumentParser(description='Allow user to specify specific conditions',formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    ms1_presets = list(config["ms1_spectrum"]["presets"])
+
+
+    parser = argparse.ArgumentParser(description='Allow user to costumize the workflow, for their needs',formatter_class=argparse.ArgumentDefaultsHelpFormatter)
 
     parser.add_argument('--noise_threshold', type=float, default=10000.0, help="Noise threshold used in the preprocessing pipeline")
 
@@ -35,8 +38,8 @@ def get_args():
     parser.add_argument('--adducts', action='store_true', help='Detect adducts. Only runs on the features in the unique features list')
     parser.add_argument('--fdr', action='store_true', help='Run the FDR permutation test after the pipeline (settings in config.yaml)')
     
-    parser.add_argument('--mass_spectrum', action='store_true', help='Add a mass spectrum after each waterfall')
-
+    parser.add_argument('--mass_spectrum', nargs='*', metavar='PRESET', help=f'Add a WT/KO mirror MS1 spectrum after each waterfall, one page per preset ({", ".join(ms1_presets)}). Without a preset, ms1_spectrum.default_windows in config.yaml is used%(default).0s')
+    parser.add_argument('--ms1_range', nargs=2, type=float, action='append', metavar=('LOW', 'HIGH'), help='Custom MS1 spectrum window in Da around the feature m/z, eg. --ms1_range -4 10. Can be repeated, and turns on the MS1 spectrum pages by itself')
     
     parser.add_argument('--elemental', action='store_true', help='If you want molecular formula calculation. By default, only runs if a feature has 1 > detected ions')
     parser.add_argument('--elemental_single', action='store_true', help='If you want molecular formula calculation for single ions. Only runs if --elemental is used')
@@ -122,7 +125,7 @@ def comparative_pipeline(args,config,arg_dic):
 
 def main():    
     config = load_config()
-    args = get_args()
+    args = get_args(config)
 
 
     arg_dic = {
@@ -151,6 +154,8 @@ def main():
         "elemental_single" : args.elemental_single,
         "filter_ratio" : args.filter_ratio,
         "mass_spectrum": args.mass_spectrum,
+        "ms1_ranges": args.ms1_range or [],
+
     }
 
     if args.ms2_only:

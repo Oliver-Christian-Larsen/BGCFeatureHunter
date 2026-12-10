@@ -30,3 +30,11 @@ unique:
 visual_inspection:
   RT_window: 120
   ppm_error: 10
+ms1_spectrum:
+  default_windows: [adducts]
+  mirror_rt_window: 10
+  presets:
+    adducts:  {mz_range: [-50, 40], label_threshold: 0.05}
+    isotopes: {mz_range: [-2, 6],   label_threshold: 0.02}
+    full:     {mz_range: null,      label_threshold: 0.2}
+  custom_range: {label_threshold: 0.05}

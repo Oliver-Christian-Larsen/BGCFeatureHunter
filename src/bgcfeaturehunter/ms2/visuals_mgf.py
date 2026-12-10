@@ -61,53 +61,93 @@ def spectrum_title(spectrum):
     )
 
 
-def plot_spectrum(pdf, mz, intensity, precursor_mz, title,
-                  max_intensity=None, xlim=None, highlight_ppm=None):
 
-    PEAK_LABEL_THRESHOLD = 0.2
+def _mirror_mz_limits(top, bottom, feature_mz, mz_range):
+    if mz_range is not None:
+        return feature_mz + mz_range[0], feature_mz + mz_range[1]
+    all_mz = np.concatenate([top["mz"], bottom["mz"], [feature_mz]])
+    pad = 0.02 * (all_mz.max() - all_mz.min()) or 1.0
+    return max(0.0, all_mz.min() - pad), all_mz.max() + pad
+
+
+def _peaks_in_range(half, mz_low, mz_high):
+    mz = np.asarray(half["mz"], dtype=float)
+    intensity = np.asarray(half["intensity"], dtype=float)
+    inside = (mz >= mz_low) & (mz <= mz_high)
+    return mz[inside], intensity[inside]
+
+
+ADDUCT_COLORS = [plt.cm.tab10(i) for i in range(10) if i not in (0, 3)]
+
+
+def _adduct_peaks(mz, intensity, feature_peak_mz, known_differences, difference_tolerance):
+    """
+    Return (name, peak_index, color) for each known difference with a matching peak, taking the
+    tallest match. Colors follow the order of known_differences, so each adduct keeps its color on every page.
+    """
+    adduct_peaks = []
+    for position, (name, difference) in enumerate(known_differences.items()):
+        matches = np.flatnonzero(np.abs(mz - feature_peak_mz - difference) <= difference_tolerance)
+        if matches.size:
+            color = ADDUCT_COLORS[position % len(ADDUCT_COLORS)]
+            adduct_peaks.append((name, matches[np.argmax(intensity[matches])], color))
+    return adduct_peaks
+
+
+def plot_mirror_spectrum(pdf, top, bottom, feature_mz, title, window,
+                         known_differences, feature_tolerance, difference_tolerance):
+
     PEAK_COLOR = "steelblue"
     TARGET_COLOR = "firebrick"
 
-    mz = np.asarray(mz, dtype=float)
-    intensity = np.asarray(intensity, dtype=float)
-    if max_intensity is None:
-        max_intensity = intensity.max() if intensity.size else 1.0
-    if xlim is None:
-        xlim = (0, precursor_mz * 1.05)
+    mz_low, mz_high = _mirror_mz_limits(top, bottom, feature_mz, window["mz_range"])
+    top_mz, top_intensity = _peaks_in_range(top, mz_low, mz_high)
+    bottom_mz, bottom_intensity = _peaks_in_range(bottom, mz_low, mz_high)
+    max_intensity = max(top_intensity.max(initial=0), bottom_intensity.max(initial=0)) or 1.0
 
-    if highlight_ppm is not None:
-        tolerance = precursor_mz * highlight_ppm * 1e-6
-        is_target = np.abs(mz - precursor_mz) <= tolerance
-    else:
-        is_target = np.zeros(mz.shape, dtype=bool)
+    fig, ax = plt.subplots(figsize=(12, 7))
+    for mz, intensity, direction in ((top_mz, top_intensity, 1), (bottom_mz, bottom_intensity, -1)):
+        is_feature = np.abs(mz - feature_mz) <= feature_tolerance
+        colors = np.where(is_feature, TARGET_COLOR, PEAK_COLOR)
+        ax.vlines(mz, 0, direction * intensity, colors=colors, linewidth=1.0, alpha=0.85)
+        ax.scatter(mz, direction * intensity, c=colors, s=4, zorder=3, alpha=0.85)
+        if not is_feature.any():
+            ax.annotate("not detected", xy=(feature_mz, 0), xytext=(4, 6 * direction),
+                        textcoords="offset points", fontsize=7.5, color=TARGET_COLOR,
+                        va="bottom" if direction > 0 else "top")
 
-    fig, ax = plt.subplots(figsize=(12, 5))
-    ax.vlines(mz, 0, intensity, color=PEAK_COLOR, linewidth=1.0, alpha=0.85)
-    ax.plot(mz, intensity, "o", color=PEAK_COLOR, markersize=2.0, zorder=3, alpha=0.85)
-    if is_target.any():
-        ax.vlines(mz[is_target], 0, intensity[is_target], color=TARGET_COLOR, linewidth=1.6, zorder=4)
-        ax.plot(mz[is_target], intensity[is_target], "o", color=TARGET_COLOR, markersize=3.0, zorder=5)
-    ax.axvline(precursor_mz, color="dimgray", linestyle=":", linewidth=0.9, alpha=0.6)
+    is_top_feature = np.abs(top_mz - feature_mz) <= feature_tolerance
+    label_threshold = window["label_threshold"] * top_intensity.max(initial=0)
+    is_labeled = (top_intensity >= label_threshold) | is_top_feature
 
-    is_labeled = (intensity >= PEAK_LABEL_THRESHOLD * max_intensity) | is_target
-    for peak_mz, peak_intensity, target in zip(mz[is_labeled], intensity[is_labeled], is_target[is_labeled]):
-        ax.annotate(
-            f"{peak_mz:.4f}",
-            xy=(peak_mz, peak_intensity),
-            xytext=(0, 6),
-            textcoords="offset points",
-            ha="center",
-            va="bottom",
-            fontsize=7.5,
-            rotation=30,
-            color=TARGET_COLOR if target else "black",
-            fontweight="bold" if target else "normal",
-        )
+    if is_top_feature.any():
+        feature_index = np.flatnonzero(is_top_feature)[np.argmax(top_intensity[is_top_feature])]
+        feature_peak_mz = top_mz[feature_index]
+        for name, index, color in _adduct_peaks(top_mz, top_intensity, feature_peak_mz, known_differences, difference_tolerance):
+            is_labeled[index] = True
+            adduct_mz, adduct_intensity = top_mz[index], top_intensity[index]
+            ax.vlines(adduct_mz, 0, adduct_intensity, color=color, linewidth=1.6, zorder=4)
+            ax.scatter(adduct_mz, adduct_intensity, color=color, s=9, zorder=5)
+            ax.plot([adduct_mz, feature_peak_mz], [adduct_intensity, adduct_intensity],
+                    linestyle="--", color=color, linewidth=1.0, zorder=2)
+            ax.text((adduct_mz + feature_peak_mz) / 2, adduct_intensity,
+                    f"{abs(adduct_mz - feature_peak_mz):.4f}  {name}", ha="center", va="bottom",
+                    fontsize=7, color=color, bbox=dict(facecolor="white", edgecolor="none", pad=1))
 
-    ax.set_xlim(*xlim)
-    ax.set_ylim(0, max_intensity * 1.30)
-    ax.xaxis.set_major_formatter(ticker.FormatStrFormatter("%.0f"))
-    ax.yaxis.set_major_formatter(ticker.FuncFormatter(_sci_formatter))
+    for peak_mz, peak_intensity, is_feature in zip(top_mz[is_labeled], top_intensity[is_labeled], is_top_feature[is_labeled]):
+        ax.annotate(f"{peak_mz:.4f}", xy=(peak_mz, peak_intensity), xytext=(0, 6), textcoords="offset points",
+                    ha="center", va="bottom", fontsize=7.5, rotation=30,
+                    color=TARGET_COLOR if is_feature else "black",
+                    fontweight="bold" if is_feature else "normal")
+
+    ax.axhline(0, color="black", linewidth=0.8)
+    ax.axvline(feature_mz, color="dimgray", linestyle=":", linewidth=0.9, alpha=0.6)
+    ax.text(0.01, 0.98, top["label"], transform=ax.transAxes, va="top", fontsize=8, fontweight="bold")
+    ax.text(0.01, 0.02, bottom["label"], transform=ax.transAxes, va="bottom", fontsize=8, fontweight="bold")
+
+    ax.set_xlim(mz_low, mz_high)
+    ax.set_ylim(-max_intensity * 1.35, max_intensity * 1.35)
+    ax.yaxis.set_major_formatter(ticker.FuncFormatter(lambda y, pos: _sci_formatter(abs(y), pos)))
     ax.set_xlabel("m/z", fontweight="bold", fontsize=12)
     ax.set_ylabel("Intensity", fontweight="bold", fontsize=12)
     ax.spines[["top", "right"]].set_visible(False)
@@ -115,7 +155,6 @@ def plot_spectrum(pdf, mz, intensity, precursor_mz, title,
 
     pdf.savefig(fig, bbox_inches="tight")
     plt.close(fig)
-
 
 
 def main(arg_dic):

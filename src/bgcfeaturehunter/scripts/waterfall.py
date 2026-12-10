@@ -9,6 +9,8 @@ import pyopenms as poms
 import glob
 import os
 
+from bgcfeaturehunter.ms2 import visuals_mgf
+
 def _sci_formatter(x, pos):
     if x == 0:
         return "0"
@@ -86,6 +88,14 @@ def build_ordered_samples(classified_files, requested_media):
 
     return samples
 
+
+def resolve_ms1_windows(presets, custom_ranges, ms1_config):
+    if presets == []:
+        presets = ms1_config["default_windows"]
+    windows = [{"name": name, **ms1_config["presets"][name]} for name in presets or []]
+    for low, high in custom_ranges:
+        windows.append({"name": f"{low:+g} to {high:+g} Da", "mz_range": [low, high], **ms1_config["custom_range"]})
+    return windows
 
 
 class MS1Cache:
@@ -168,6 +178,9 @@ class MS1Cache:
                     best_scan, best_intensity = k, peak_intensity
         return best_scan, best_intensity
 
+    def nearest_scan(self, rt):
+        return int(np.argmin(np.abs(self.rts - rt)))
+
 
 class WaterfallPipeline:
     def __init__(self,arg_dic,classified_files):
@@ -227,33 +240,86 @@ class WaterfallPipeline:
 
         return handles
 
-    def _ms1_page(self, pdf, visuals_mgf, best, target_mz, ppm):
-        """Add the MS1 full scan where the feature is most intense (best = (intensity, cache, scan_index))."""
-        if best is None:
-            print(f"  No MS1 peak within {ppm} ppm of m/z {target_mz:.4f}; no full scan page added.")
-            return
+    def _loaded_samples(self, genotype, medium=None):
+        return [
+            s for s in self.samples
+            if s["genotype"] == genotype
+            and (medium is None or s["media"] == medium)
+            and self._get_cache(s["filepath"]).loaded
+        ]
 
-        _, cache, scan = best
-        mz = cache.mz_arrays[scan]
-        intensity = cache.int_arrays[scan]
+    def _most_intense(self, samples, target_mz, ppm, rt_min, rt_max):
+        """Return (sample, scan_index) with the tallest peak at target_mz in the RT range, or None."""
+        best, best_intensity = None, 0.0
+        for s in samples:
+            scan, peak_intensity = self._get_cache(s["filepath"]).most_intense_scan(target_mz, ppm, rt_min, rt_max)
+            if scan is not None and peak_intensity > best_intensity:
+                best, best_intensity = (s, scan), peak_intensity
+        return best
 
-        pad = 0.02 * (mz.max() - mz.min()) if mz.size > 1 else 1.0
-        title = (
-            f"MS1 full scan   |   {cache.filename}   |   "
-            f"RT {cache.rts[scan] / 60:.2f} min   |   feature m/z {target_mz:.4f}"
+    def _first_replicate_scan(self, samples, rt):
+        if not samples:
+            return None
+        return samples[0], self._get_cache(samples[0]["filepath"]).nearest_scan(rt)
+
+    def _mirror_scans(self, target_mz, target_rt, ppm, rt_min, rt_max, mirror_rt_window):
+        """
+        Choose the WT (top) and KO (bottom) MS1 scans, each as (sample, scan_index) or None.
+        With a WT peak: the most intense WT scan, and the most intense KO scan in the same medium
+        within mirror_rt_window of it (or the nearest scan of the first KO replicate if KO has no peak).
+        Without: the first WT and KO replicates, at the feature RT, in the medium of the most intense KO sample.
+        """
+        wt = self._most_intense(self._loaded_samples("WT"), target_mz, ppm, rt_min, rt_max)
+        if wt is not None:
+            wt_sample, wt_scan = wt
+            anchor_rt = self._get_cache(wt_sample["filepath"]).rts[wt_scan]
+            ko_samples = self._loaded_samples("KO", wt_sample["media"])
+            ko = self._most_intense(ko_samples, target_mz, ppm, anchor_rt - mirror_rt_window, anchor_rt + mirror_rt_window)
+            return wt, ko or self._first_replicate_scan(ko_samples, anchor_rt)
+
+        ko = self._most_intense(self._loaded_samples("KO"), target_mz, ppm, rt_min, rt_max)
+        if ko is not None:
+            medium = ko[0]["media"]
+        else:
+            medium = min(self.samples, key=lambda s: s["media_index"])["media"]
+        return (
+            self._first_replicate_scan(self._loaded_samples("WT", medium), target_rt),
+            self._first_replicate_scan(self._loaded_samples("KO", medium), target_rt),
         )
-        visuals_mgf.plot_spectrum(
-            pdf, mz, intensity, target_mz, title,
-            xlim=(max(0.0, mz.min() - pad), mz.max() + pad),
-            highlight_ppm=ppm,
+
+    def _spectrum_half(self, chosen, display_name):
+        if chosen is None:
+            return {"mz": np.array([]), "intensity": np.array([]), "label": f"{display_name}   |   no sample"}
+        sample, scan = chosen
+        cache = self._get_cache(sample["filepath"])
+        return {
+            "mz": cache.mz_arrays[scan],
+            "intensity": cache.int_arrays[scan],
+            "label": f"{display_name}   |   {cache.filename}   |   RT {cache.rts[scan] / 60:.2f} min",
+        }
+
+    def _ms1_pages(self, pdf, target_mz, target_rt, rt_min, rt_max, ms1_windows, arg_dic, config):
+        ppm = config["visual_inspection"]["ppm_error"]
+        wt, ko = self._mirror_scans(
+            target_mz, target_rt, ppm, rt_min, rt_max, config["ms1_spectrum"]["mirror_rt_window"]
         )
+        top = self._spectrum_half(wt, arg_dic["display_names"]["WT"])
+        bottom = self._spectrum_half(ko, arg_dic["display_names"]["KO"])
+        feature_tolerance = target_mz * ppm * 1e-6
+        difference_tolerance = 2 * target_mz * config["adduct_settings"]["adduct_ppm_diff"] * 1e-6
+
+        for window in ms1_windows:
+            title = (
+                f"MS1   |   feature m/z {target_mz:.4f}   |   RT {target_rt / 60:.2f} min   |   "
+                f"{window['name']} window"
+            )
+            visuals_mgf.plot_mirror_spectrum(
+                pdf, top, bottom, target_mz, title, window,
+                config["adducts"], feature_tolerance, difference_tolerance,
+            )
 
     def run(self,arg_dic,config):
-        show_ms1 = arg_dic.get("mass_spectrum", False)
-        if show_ms1:
-            from bgcfeaturehunter.ms2 import visuals_mgf
-        else:
-            visuals_mgf = None
+        ms1_windows = resolve_ms1_windows(arg_dic["mass_spectrum"], arg_dic["ms1_ranges"], config["ms1_spectrum"])
 
         ppm = config["visual_inspection"]["ppm_error"]
 
@@ -294,10 +360,6 @@ class WaterfallPipeline:
                         alpha     = 0.90,
                     )
 
-                    if show_ms1:
-                        scan, peak = cache.most_intense_scan(target_mz, ppm, rt_min, rt_max)
-                        if scan is not None and (best is None or peak > best[0]):
-                            best = (peak, cache, scan)
 
                 ax.view_init(elev=25, azim=-60)
                 ax.zaxis.set_major_formatter(SCI_FORMATTER)
@@ -345,8 +407,7 @@ class WaterfallPipeline:
                 pdf.savefig(fig, bbox_inches='tight')
                 plt.close(fig)
 
-                # MS1 full scan right after this feature's waterfall
-                if show_ms1:
-                    self._ms1_page(pdf, visuals_mgf, best, target_mz, ppm)
+                if ms1_windows:
+                    self._ms1_pages(pdf, target_mz, target_rt, rt_min, rt_max, ms1_windows, arg_dic, config)
 
         print(f"Output saved to {self.output_pdf}")
