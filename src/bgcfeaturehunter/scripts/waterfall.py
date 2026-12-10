@@ -90,7 +90,7 @@ def build_ordered_samples(classified_files, requested_media):
 
 class MS1Cache:
     def __init__(self, filepath):
-    
+
         self.filepath  = filepath
         self.filename  = os.path.basename(filepath)
         self.rts = []
@@ -116,12 +116,16 @@ class MS1Cache:
         except Exception as e:
             print(f"[Error] Could not load {self.filename}: {e}")
 
+    def _scan_range(self, rt_min, rt_max):
+        """Indices [start, end) of the MS1 scans with RT in [rt_min, rt_max)."""
+        return np.searchsorted(self.rts, rt_min), np.searchsorted(self.rts, rt_max)
+
     def extract_trace(self, target_mz, ppm, rt_min, rt_max):
+        """Extracted ion chromatogram: (rts, summed intensities within ppm of target_mz)."""
         if not self.loaded:
             return np.array([]), np.array([])
 
-        idx_start = np.searchsorted(self.rts, rt_min)
-        idx_end   = np.searchsorted(self.rts, rt_max)
+        idx_start, idx_end = self._scan_range(rt_min, rt_max)
         if idx_start >= idx_end:
             return np.array([]), np.array([])
 
@@ -140,13 +144,39 @@ class MS1Cache:
 
         return np.array(xic_rt), np.array(xic_int)
 
+    def most_intense_scan(self, target_mz, ppm, rt_min, rt_max):
+        """
+        Among MS1 scans with RT in [rt_min, rt_max), find the one whose tallest
+        peak within ppm of target_mz is highest.
+        Returns (scan_index, peak_intensity), or (None, 0.0) if no scan has that m/z.
+        scan_index indexes self.rts / self.mz_arrays / self.int_arrays.
+        """
+        if not self.loaded:
+            return None, 0.0
+
+        idx_start, idx_end = self._scan_range(rt_min, rt_max)
+        delta = target_mz * ppm * 1e-6
+
+        best_scan, best_intensity = None, 0.0
+        for k in range(idx_start, idx_end):
+            mzs = self.mz_arrays[k]
+            l = np.searchsorted(mzs, target_mz - delta)
+            r = np.searchsorted(mzs, target_mz + delta)
+            if l < r:
+                peak_intensity = float(self.int_arrays[k][l:r].max())
+                if peak_intensity > best_intensity:
+                    best_scan, best_intensity = k, peak_intensity
+        return best_scan, best_intensity
+
+
 class WaterfallPipeline:
     def __init__(self,arg_dic,classified_files):
         self.output_pdf = os.path.join(arg_dic["paths"]["out"], "waterfall.pdf")
-        if not os.path.exists(f"{arg_dic['paths']['out']}/unique_features.csv"):
-            raise FileNotFoundError(f"Unique Feature CSV not found: {f"{arg_dic['paths']['out']}/unique_features.csv"}")
+        unique_csv = os.path.join(arg_dic["paths"]["out"], "unique_features.csv")
+        if not os.path.exists(unique_csv):
+            raise FileNotFoundError(f"Unique Feature CSV not found: {unique_csv}")
 
-        self.df = pd.read_csv(f"{arg_dic['paths']['out']}/unique_features.csv")
+        self.df = pd.read_csv(unique_csv)
 
 
         if self.df.empty:
@@ -160,7 +190,7 @@ class WaterfallPipeline:
         self.samples = build_ordered_samples(classified_files, arg_dic["media"])
         self.genotypes = list(dict.fromkeys(s["genotype"] for s in self.samples))
         self.linestyles = {s["media"]: s["linestyle"] for s in self.samples}
-        
+
         if not self.samples:
             raise ValueError(
                 "No mzML files could be classified. "
@@ -193,11 +223,40 @@ class WaterfallPipeline:
 
         for media, ls in self.linestyles.items():
             handles.append(Line2D([0], [0], color='dimgray', lw=2, linestyle=ls, label=media))
-            
+
 
         return handles
 
+    def _ms1_page(self, pdf, visuals_mgf, best, target_mz, ppm):
+        """Add the MS1 full scan where the feature is most intense (best = (intensity, cache, scan_index))."""
+        if best is None:
+            print(f"  No MS1 peak within {ppm} ppm of m/z {target_mz:.4f}; no full scan page added.")
+            return
+
+        _, cache, scan = best
+        mz = cache.mz_arrays[scan]
+        intensity = cache.int_arrays[scan]
+
+        pad = 0.02 * (mz.max() - mz.min()) if mz.size > 1 else 1.0
+        title = (
+            f"MS1 full scan   |   {cache.filename}   |   "
+            f"RT {cache.rts[scan] / 60:.2f} min   |   feature m/z {target_mz:.4f}"
+        )
+        visuals_mgf.plot_spectrum(
+            pdf, mz, intensity, target_mz, title,
+            xlim=(max(0.0, mz.min() - pad), mz.max() + pad),
+            highlight_ppm=ppm,
+        )
+
     def run(self,arg_dic,config):
+        show_ms1 = arg_dic.get("mass_spectrum", False)
+        if show_ms1:
+            from bgcfeaturehunter.ms2 import visuals_mgf
+        else:
+            visuals_mgf = None
+
+        ppm = config["visual_inspection"]["ppm_error"]
+
         print("Hold on, the waterfalls are coming!")
         features = [(float(rt), float(mz)) for rt, mz in self.df[['rt', 'mz']].itertuples(index=False, name=None)]
         total = len(features)
@@ -210,7 +269,8 @@ class WaterfallPipeline:
 
                 rt_min = max(0.0, target_rt - config["visual_inspection"]["RT_window"])
                 rt_max = target_rt + config["visual_inspection"]["RT_window"]
-                
+
+                best = None
 
                 fig = plt.figure(figsize=(12, 8))
                 ax  = fig.add_subplot(111, projection='3d')
@@ -220,9 +280,7 @@ class WaterfallPipeline:
                     if not cache.loaded:
                         continue
 
-                    rt_raw, int_raw = cache.extract_trace(
-                        target_mz, config["visual_inspection"]["ppm_error"], rt_min, rt_max
-                    )
+                    rt_raw, int_raw = cache.extract_trace(target_mz, ppm, rt_min, rt_max)
 
                     t_min_axis = rt_raw / 60.0
 
@@ -235,6 +293,11 @@ class WaterfallPipeline:
                         lw        = 1.8,
                         alpha     = 0.90,
                     )
+
+                    if show_ms1:
+                        scan, peak = cache.most_intense_scan(target_mz, ppm, rt_min, rt_max)
+                        if scan is not None and (best is None or peak > best[0]):
+                            best = (peak, cache, scan)
 
                 ax.view_init(elev=25, azim=-60)
                 ax.zaxis.set_major_formatter(SCI_FORMATTER)
@@ -252,7 +315,7 @@ class WaterfallPipeline:
                             ax.set_title(
                                 f"m/z {target_mz:.4f}   |   RT {target_rt / 60:.2f} min \n Likely a waterloss",
                                 fontweight='bold', pad=20,
-                            )            
+                            )
                         else:
                             ax.set_title(
                                 f"m/z {target_mz:.4f}   |   RT {target_rt / 60:.2f} min \n likely {adduct} adduct",
@@ -282,9 +345,8 @@ class WaterfallPipeline:
                 pdf.savefig(fig, bbox_inches='tight')
                 plt.close(fig)
 
+                # MS1 full scan right after this feature's waterfall
+                if show_ms1:
+                    self._ms1_page(pdf, visuals_mgf, best, target_mz, ppm)
+
         print(f"Output saved to {self.output_pdf}")
-
-
-if __name__ == "__main__":
-    pipeline = WaterfallPipeline(arg_dic)
-    pipeline.run(arg_dic)

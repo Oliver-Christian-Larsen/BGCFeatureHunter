@@ -60,23 +60,62 @@ def spectrum_title(spectrum):
         f"{ce_label}   |   {scan_label}"
     )
 
+def most_intense_scan(retention_times, target_mz, mz_raw, rt_min, rt_max,intensities, best_scan, best_intensity):
+    """
+    Among MS1 scans with RT in [rt_min, rt_max], find the one whose tallest peak
+    within PPM_TOLERANCE of target_mz is highest.
+    Returns (scan_index, peak_intensity), or (None, 0.0) if no scan has that m/z.
+    """
+    PPM_TOLERANCE = 100
+    mz_tolerance = target_mz * PPM_TOLERANCE * 1e-6
+    first_scan = np.searchsorted(retention_times, rt_min, side="left")
+    last_scan = np.searchsorted(retention_times, rt_max, side="right")
+    print(first_scan,last_scan)
+    print(intensities)
 
-def plot_spectrum(pdf, spectrum):
-    MS2_LABEL_THRESHOLD = 0.2
+    for scan_index in range(first_scan, last_scan):
+        left = np.searchsorted(mz_raw, target_mz - mz_tolerance)
+        right = np.searchsorted(mz_raw, target_mz + mz_tolerance)
+        print(mz_raw)
+        print(left,right)
+        if left < right:
+            peak_intensity = float(intensities[left:right].max())
+            if peak_intensity > best_intensity:
+                best_scan, best_intensity = scan_index, peak_intensity
+    return best_scan, best_intensity
+
+
+
+def plot_spectrum(pdf, mz, intensity, precursor_mz, title,
+                  max_intensity=None, xlim=None, highlight_ppm=None):
+
+    PEAK_LABEL_THRESHOLD = 0.2
     PEAK_COLOR = "steelblue"
+    TARGET_COLOR = "firebrick"
 
+    mz = np.asarray(mz, dtype=float)
+    intensity = np.asarray(intensity, dtype=float)
+    if max_intensity is None:
+        max_intensity = intensity.max() if intensity.size else 1.0
+    if xlim is None:
+        xlim = (0, precursor_mz * 1.05)
 
-    mz, intensity = spectrum["mz"], spectrum["intensity"]
-    precursor_mz = spectrum["precursor_mz"]
-    max_intensity = intensity.max()
+    if highlight_ppm is not None:
+        tolerance = precursor_mz * highlight_ppm * 1e-6
+        is_target = np.abs(mz - precursor_mz) <= tolerance
+    else:
+        is_target = np.zeros(mz.shape, dtype=bool)
 
     fig, ax = plt.subplots(figsize=(12, 5))
     ax.vlines(mz, 0, intensity, color=PEAK_COLOR, linewidth=1.0, alpha=0.85)
     ax.plot(mz, intensity, "o", color=PEAK_COLOR, markersize=2.0, zorder=3, alpha=0.85)
+    if is_target.any():
+        ax.vlines(mz[is_target], 0, intensity[is_target], color=TARGET_COLOR, linewidth=1.6, zorder=4)
+        ax.plot(mz[is_target], intensity[is_target], "o", color=TARGET_COLOR, markersize=3.0, zorder=5)
     ax.axvline(precursor_mz, color="dimgray", linestyle=":", linewidth=0.9, alpha=0.6)
 
-    is_labeled = intensity >= MS2_LABEL_THRESHOLD * max_intensity
-    for peak_mz, peak_intensity in zip(mz[is_labeled], intensity[is_labeled]):
+    is_labeled = (intensity >= PEAK_LABEL_THRESHOLD * max_intensity) | is_target
+    for peak_mz, peak_intensity, target in zip(mz[is_labeled], intensity[is_labeled], is_target[is_labeled]):
         ax.annotate(
             f"{peak_mz:.4f}",
             xy=(peak_mz, peak_intensity),
@@ -86,19 +125,22 @@ def plot_spectrum(pdf, spectrum):
             va="bottom",
             fontsize=7.5,
             rotation=30,
+            color=TARGET_COLOR if target else "black",
+            fontweight="bold" if target else "normal",
         )
 
-    ax.set_xlim(0, precursor_mz * 1.05)
+    ax.set_xlim(*xlim)
     ax.set_ylim(0, max_intensity * 1.30)
     ax.xaxis.set_major_formatter(ticker.FormatStrFormatter("%.0f"))
     ax.yaxis.set_major_formatter(ticker.FuncFormatter(_sci_formatter))
     ax.set_xlabel("m/z", fontweight="bold", fontsize=12)
     ax.set_ylabel("Intensity", fontweight="bold", fontsize=12)
     ax.spines[["top", "right"]].set_visible(False)
-    ax.set_title(spectrum_title(spectrum), fontsize=9, fontweight="bold", pad=12)
+    ax.set_title(title, fontsize=9, fontweight="bold", pad=12)
 
     pdf.savefig(fig, bbox_inches="tight")
     plt.close(fig)
+
 
 
 def main(arg_dic):
@@ -112,7 +154,13 @@ def main(arg_dic):
     with PdfPages(pdf_path) as pdf:
         for spectrum in spectra:
             print(f"  {spectrum['title']}  m/z {spectrum['precursor_mz']:.4f}  {len(spectrum['mz'])} peaks")
-            plot_spectrum(pdf, spectrum)
+            plot_spectrum(
+                pdf,
+                spectrum["mz"],
+                spectrum["intensity"],
+                spectrum["precursor_mz"],
+                spectrum_title(spectrum),
+            )
 
     print(f"Done. {len(spectra)} pages written -> {pdf_path}")
 

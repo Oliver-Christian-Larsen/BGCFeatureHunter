@@ -35,6 +35,9 @@ def get_args():
     parser.add_argument('--adducts', action='store_true', help='Detect adducts. Only runs on the features in the unique features list')
     parser.add_argument('--fdr', action='store_true', help='Run the FDR permutation test after the pipeline (settings in config.yaml)')
     
+    parser.add_argument('--mass_spectrum', action='store_true', help='Add a mass spectrum after each waterfall')
+
+    
     parser.add_argument('--elemental', action='store_true', help='If you want molecular formula calculation. By default, only runs if a feature has 1 > detected ions')
     parser.add_argument('--elemental_single', action='store_true', help='If you want molecular formula calculation for single ions. Only runs if --elemental is used')
     
@@ -147,39 +150,46 @@ def main():
         "ms2_binning_tolerance_rt" : args.ms2_binning_tolerance_rt,
         "elemental_single" : args.elemental_single,
         "filter_ratio" : args.filter_ratio,
+        "mass_spectrum": args.mass_spectrum,
     }
 
 
-
-    if args.ms2_only:
-        from bgcfeaturehunter.ms2 import make_ms2_consensus
-        from bgcfeaturehunter.ms2 import visuals_mgf
-        from bgcfeaturehunter.ms2 import mln as molecular_network
-
-        ms2_filepath = args.ms2_dir
-
-        make_ms2_consensus.main(ms2_filepath,arg_dic)
-        visuals_mgf.main(arg_dic)
-
-        molecular_network.main(arg_dic)
-
-
-
-    elif args.ms2_dir is not None:
-        from bgcfeaturehunter.ms2 import make_ms2_consensus
-        from bgcfeaturehunter.ms2 import visuals_mgf
-        from bgcfeaturehunter.ms2 import mln as molecular_network
-
-        ms2_filepath = args.ms2_dir
-
+    if args.mass_spectrum:
         comparative_pipeline(args,config,arg_dic)
-        make_ms2_consensus.main(ms2_filepath,arg_dic)
-        visuals_mgf.main(arg_dic)
 
-        molecular_network.main(arg_dic)
 
-    else:
-        comparative_pipeline(args,config,arg_dic)
+
+
+
+#    if args.ms2_only:
+#        from bgcfeaturehunter.ms2 import make_ms2_consensus
+#        from bgcfeaturehunter.ms2 import visuals_mgf
+#        from bgcfeaturehunter.ms2 import mln as molecular_network
+#
+#        ms2_filepath = args.ms2_dir
+#
+#        make_ms2_consensus.main(ms2_filepath,arg_dic)
+#        visuals_mgf.main(arg_dic)
+#
+#        molecular_network.main(arg_dic)
+#
+#
+#
+#    elif args.ms2_dir is not None:
+#        from bgcfeaturehunter.ms2 import make_ms2_consensus
+#        from bgcfeaturehunter.ms2 import visuals_mgf
+#        from bgcfeaturehunter.ms2 import mln as molecular_network
+#
+#        ms2_filepath = args.ms2_dir
+#
+#        comparative_pipeline(args,config,arg_dic)
+#        make_ms2_consensus.main(ms2_filepath,arg_dic)
+#        visuals_mgf.main(arg_dic)
+#
+#        molecular_network.main(arg_dic)
+#
+#    else:
+#        comparative_pipeline(args,config,arg_dic)
 
 
 
