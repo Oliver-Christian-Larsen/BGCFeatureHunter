@@ -206,6 +206,7 @@ class WaterfallPipeline:
         self.genotypes = list(dict.fromkeys(s["genotype"] for s in self.samples))
         self.linestyles = {s["media"]: s["linestyle"] for s in self.samples}
 
+
         if not self.samples:
             raise ValueError(
                 "No mzML files could be classified. "
@@ -231,14 +232,10 @@ class WaterfallPipeline:
             show_name = arg_dic["display_names"][geno]
             handles.append(Line2D([0], [0], color=GENOTYPE_COLORMAPS[geno](0.70), lw=2.5, label=show_name))
 
-
-        handles.append(
-            Line2D([0], [0], color='none', label='Media')
-        )
-
-        for media, ls in self.linestyles.items():
-            handles.append(Line2D([0], [0], color='dimgray', lw=2, linestyle=ls, label=media))
-
+        if list(self.linestyles) != [NO_MEDIA]:
+            handles.append(Line2D([0], [0], color='none', label='Media'))
+            for media, ls in self.linestyles.items():
+                handles.append(Line2D([0], [0], color='dimgray', lw=2, linestyle=ls, label=media))
 
         return handles
 

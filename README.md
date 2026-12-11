@@ -44,11 +44,17 @@ Put your '.mzML' files in one folder. The group and medium options are case-inse
 bgcfeaturehunter --mzml ./data --out ./output --wt WT --ko Delta
 The single traces molecular formula does nothing currently.
 
-Useful extras: '--media PDA YES', '--adducts', '--fdr', '--elemental', '--no_pdf'. Run 'bgcfeaturehunter --help' for all options.
+Useful extras: '--media PDA YES', '--fdr', '--elemental', '--mass_spectrum'. Run 'bgcfeaturehunter --help' for all options.
+
+The newest addition shows a full MS1 scan, for each peak, at the highest found intensity if called using the '--mass_spectrum' command. You can choose different settings, according to what you want to inspect. By default, it uses the 'adducts' settings. It then automatically draws sodium adducts and waterlosses, for you to inspect. You can manually add more adducts, and their mass differences in the config file.
 
 Results are written to the output folder, including 'unique_features.csv' and 'waterfall.pdf'.
 
+The piupeline now supports handling of MS2 spectra, where if you supply targeted MS2 runs of your features of interest, they will be scored with molecular networking, against itself. The consensus spectra will likewise be printed to the output folder in a .pdf file.
 
 Molecular formula calculations are performed using the find-mfs v0.4.0 package.
+
+
+
 
 Feel free to reach out @ ocl@bio.aau.dk.
