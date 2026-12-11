@@ -24,7 +24,7 @@ SCI_FORMATTER = ticker.FuncFormatter(_sci_formatter)
 
 GENOTYPE_COLORMAPS = {"WT": cm.Blues, "KO": cm.Reds, "OE": cm.Purples}
 LINESTYLE_CYCLE    = ["solid", "dashed", "dotted", "dashdot"]
-NO_MEDIA = "default"
+NO_MEDIA = " "
 
 def build_ordered_samples(classified_files, requested_media):
     plottable = [
