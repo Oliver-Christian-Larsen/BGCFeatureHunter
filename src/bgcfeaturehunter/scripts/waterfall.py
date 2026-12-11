@@ -121,7 +121,9 @@ class MS1Cache:
                     self.int_arrays.append(inten)
 
             self.rts    = np.array(self.rts)
-            self.loaded = True
+            self.loaded = len(self.rts) > 0
+            if not self.loaded:
+                print(f"[Warning] No MS1 scans found in {self.filename}, skipping it")
 
         except Exception as e:
             print(f"[Error] Could not load {self.filename}: {e}")
