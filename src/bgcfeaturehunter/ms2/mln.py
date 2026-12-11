@@ -18,7 +18,6 @@ def make_filtering_processor():
     return SpectraProcessor(
         filters=[
             "harmonize_missing_entries",
-            ("select_by_relative_intensity", {"intensity_from": 0.05}),
             ("require_minimum_number_of_peaks", {"n_required": 5}),
         ]
     )
@@ -32,13 +31,13 @@ def import_spectra(consensus_mgf, processor):
 
     if filtered_collection is None or len(filtered_collection) == 0:
         raise ValueError(f"No spectra in '{consensus_mgf}' passed the filters "
-                         f"(at least 5 peaks above 0.05).")
+                         f"(at least 5 peaks in the .mgf).")
     return spectra_collection, filtered_collection
 
 
-def score_all_vs_all(filtered_collection):
+def score_all_vs_all(filtered_collection,arg_dic):
     similarity = ModifiedCosineHungarian(
-        tolerance=0.05,
+        tolerance=arg_dic["networking_mass_diff"],
         remove_precursor=True,
         noise_cutoff=None,
     )
@@ -156,7 +155,7 @@ def main(arg_dic, mgf_name="MS2_consensus_spectra.mgf", output_prefix="molecular
     spectra_collection, filtered_collection = import_spectra(consensus_mgf, processor)
     print(f"{len(filtered_collection)}/{len(spectra_collection)} spectra passed the filters")
 
-    score, matches = score_all_vs_all(filtered_collection)
+    score, matches = score_all_vs_all(filtered_collection,arg_dic)
     nodes = build_node_table(spectra_collection, filtered_collection)
     edges = build_edge_table(nodes, score, matches)
     graph = build_graph(nodes, edges)

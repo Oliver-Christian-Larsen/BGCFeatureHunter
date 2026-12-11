@@ -48,10 +48,12 @@ def get_args(config):
 
 
     parser.add_argument('--ms2_dir', type=str, default=None, help="path to the directory containing your MS2 targeted acquisition")
+    parser.add_argument('--ms2_networking_diff', type=float, default=0.05, help="The mass error (Da) used when computing the molecular networks")
+
     parser.add_argument('--ms2_only', action='store_true', help='Skip the comparative analysis, and only do the targeted MS2 analysis')
     parser.add_argument('--ms2_binning_tolerance', type=float, default=0.05, help="Tolerance (Da) for two peaks to be binned within the same peak, for MS2 fragments")
     parser.add_argument('--ms2_binning_tolerance_rt', type=float, default=10.0, help="Time to have passed between two MS2 spectra of same precursor m/z / ce pair to make a new consensus group. Must be larger than the time between scans")
-    parser.add_argument('--ms2_merge_files', action='store_true', help='Also merge the per-file MS2 consensus spectra across files into MS2_merged_consensus_spectra.mgf, with its own spectrum PDF and molecular network')
+    parser.add_argument('--ms2_merge_files', action='store_true', help='Also merge the per-file MS2 consensus spectra across files into MS2_merged_consensus_spectra.mgf, with its own spectrum PDF and molecular network. THis may combine two isomers from within the same file!')
     parser.add_argument('--ms2_merge_ppm', type=float, default=15.0, help='Max precursor m/z difference (ppm) for consensus spectra from different files to be merged')
     parser.add_argument('--ms2_merge_rt_tolerance', type=float, default=30.0, help='Max RT difference (s) for consensus spectra from different files to be merged')
     parser.add_argument('--ms2_merge_min_cosine', type=float, default=0.8, help='Min cosine score to the most intense spectrum of the group for a spectrum to be merged')
@@ -187,6 +189,7 @@ def main():
         "filter_ratio" : args.filter_ratio,
         "mass_spectrum": args.mass_spectrum,
         "ms1_ranges": args.ms1_range or [],
+        "networking_mass_diff" : args.ms2_networking_diff,
 
     }
 
