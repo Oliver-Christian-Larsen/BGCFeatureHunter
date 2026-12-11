@@ -400,7 +400,7 @@ class WaterfallPipeline:
                             )
                     else:
                         ax.set_title(
-                        f"m/z {target_mz:.4f}   |   RT {target_rt / 60:.2f} min \n Did not find any adducts from the featurefile \n If any are shown in the MS1 spectrum, check retentiontime",
+                        f"m/z {target_mz:.4f}   |   RT {target_rt / 60:.2f} min \n Did not find any neutral losses from the featurefile \n If any are shown in the MS1 spectrum, check retentiontime",
                         fontweight='bold', pad=20,
                     )
                 except:
