@@ -148,9 +148,9 @@ def plot_network(graph, nodes, pdf_path):
     plt.close(fig)
 
 
-def main(arg_dic):
+def main(arg_dic, mgf_name="MS2_consensus_spectra.mgf", output_prefix="molecular_network"):
     out_dir = arg_dic["paths"]["out"]
-    consensus_mgf = os.path.join(out_dir, "MS2_consensus_spectra.mgf")
+    consensus_mgf = os.path.join(out_dir, mgf_name)
 
     processor = make_filtering_processor()
     spectra_collection, filtered_collection = import_spectra(consensus_mgf, processor)
@@ -162,9 +162,9 @@ def main(arg_dic):
     graph = build_graph(nodes, edges)
     nodes = add_component_ids(nodes, graph)
 
-    nodes.to_csv(os.path.join(out_dir, "molecular_network_nodes.csv"), index=False)
-    edges.to_csv(os.path.join(out_dir, "molecular_network_edges.csv"), index=False)
-    plot_network(graph, nodes, os.path.join(out_dir, "molecular_network.pdf"))
+    nodes.to_csv(os.path.join(out_dir, f"{output_prefix}_nodes.csv"), index=False)
+    edges.to_csv(os.path.join(out_dir, f"{output_prefix}_edges.csv"), index=False)
+    plot_network(graph, nodes, os.path.join(out_dir, f"{output_prefix}.pdf"))
 
     print(f"Molecular network: {graph.number_of_nodes()} nodes, {graph.number_of_edges()} edges -> {out_dir}")
 

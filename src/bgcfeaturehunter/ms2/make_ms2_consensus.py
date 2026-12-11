@@ -131,7 +131,7 @@ def filter_reproducible_peaks(mz, intensity, member_scans, tolerance_da, min_sca
     return mz[reproducible], intensity[reproducible]
 
 
-def write_mgf_entry(f, mz, inten, precursor_mz, precursor_charge, rt_seconds, title, n_scans_merged, n_scans_in_block, collision_energy):
+def write_mgf_entry(f, mz, inten, precursor_mz, precursor_charge, rt_seconds, title, n_scans_merged, n_scans_in_block, collision_energy, extra_fields=None):
     f.write("BEGIN IONS\n")
     f.write(f"TITLE={title}\n")
     f.write(f"PEPMASS={precursor_mz:.6f}\n")
@@ -140,6 +140,8 @@ def write_mgf_entry(f, mz, inten, precursor_mz, precursor_charge, rt_seconds, ti
     f.write(f"RTINSECONDS={int(round(rt_seconds,0))}\n")
     f.write(f"MERGED_SCANS={n_scans_merged}\n")
     f.write(f"COLLISION_ENERGY={collision_energy}\n")
+    for key, value in (extra_fields or {}).items():
+        f.write(f"{key}={value}\n")
     order = np.argsort(mz)
     for m, i in zip(mz[order], inten[order]):
         f.write(f"{m:.5f} {i:.1f}\n")

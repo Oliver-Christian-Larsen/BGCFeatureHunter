@@ -20,6 +20,10 @@ def _parse_collision_energy(value):
     return None if value == "None" else float(value)
 
 
+def _parse_charge(value):
+    return None if value is None else int(value.rstrip("+-"))
+
+
 def read_mgf(mgf_path):
     """Read the spectra written by write_mgf_entry into a list of dicts."""
     spectra = []
@@ -36,6 +40,7 @@ def read_mgf(mgf_path):
                     "rt_seconds": float(params["RTINSECONDS"]),
                     "collision_energy": _parse_collision_energy(params["COLLISION_ENERGY"]),
                     "n_merged_scans": int(params["MERGED_SCANS"]),
+                    "charge": _parse_charge(params.get("CHARGE")),
                     "mz": mz,
                     "intensity": intensity,
                 })
@@ -221,10 +226,10 @@ def plot_spectrum(pdf, mz, intensity, precursor_mz, title,
     plt.close(fig)
 
 
-def main(arg_dic):
+def main(arg_dic, mgf_name="MS2_consensus_spectra.mgf"):
     out_dir = arg_dic["paths"]["out"]
-    mgf_path = os.path.join(out_dir, "MS2_consensus_spectra.mgf")
-    pdf_path = os.path.join(out_dir, "MS2_consensus_spectra.pdf")
+    mgf_path = os.path.join(out_dir, mgf_name)
+    pdf_path = os.path.join(out_dir, os.path.splitext(mgf_name)[0] + ".pdf")
 
     spectra = read_mgf(mgf_path)
     print(f"Read {len(spectra)} spectra from {mgf_path}")

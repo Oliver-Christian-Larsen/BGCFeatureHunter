@@ -51,6 +51,11 @@ def get_args(config):
     parser.add_argument('--ms2_only', action='store_true', help='Skip the comparative analysis, and only do the targeted MS2 analysis')
     parser.add_argument('--ms2_binning_tolerance', type=float, default=0.05, help="Tolerance (Da) for two peaks to be binned within the same peak, for MS2 fragments")
     parser.add_argument('--ms2_binning_tolerance_rt', type=float, default=10.0, help="Time to have passed between two MS2 spectra of same precursor m/z / ce pair to make a new consensus group. Must be larger than the time between scans")
+    parser.add_argument('--ms2_merge_files', action='store_true', help='Also merge the per-file MS2 consensus spectra across files into MS2_merged_consensus_spectra.mgf, with its own spectrum PDF and molecular network')
+    parser.add_argument('--ms2_merge_ppm', type=float, default=10.0, help='Max precursor m/z difference (ppm) for consensus spectra from different files to be merged')
+    parser.add_argument('--ms2_merge_rt_tolerance', type=float, default=30.0, help='Max RT difference (s) for consensus spectra from different files to be merged')
+    parser.add_argument('--ms2_merge_min_cosine', type=float, default=0.8, help='Min cosine score to the most intense spectrum of the group for a spectrum to be merged')
+    parser.add_argument('--ms2_merge_min_matched_peaks', type=int, default=6, help='Min number of matched peaks to the most intense spectrum of the group for a spectrum to be merged')
 
     args = parser.parse_args()
     bad = set(args.mass_spectrum or []) - set(ms1_presets)
@@ -66,6 +71,9 @@ def get_args(config):
 
     if args.ms2_only and args.ms2_dir is None:
         parser.error("--ms2_only requires --ms2_dir")
+
+    if args.ms2_merge_files and args.ms2_dir is None:
+        parser.error("--ms2_merge_files requires --ms2_dir")
 
     return args
 
@@ -126,6 +134,23 @@ def comparative_pipeline(args,config,arg_dic):
             pipe.run(arg_dic, config)
 
 
+def ms2_pipeline(args, arg_dic):
+    from bgcfeaturehunter.ms2 import make_ms2_consensus
+    from bgcfeaturehunter.ms2 import visuals_mgf
+    from bgcfeaturehunter.ms2 import mln as molecular_network
+
+    make_ms2_consensus.main(args.ms2_dir, arg_dic)
+    visuals_mgf.main(arg_dic)
+    molecular_network.main(arg_dic)
+
+    if args.ms2_merge_files:
+        from bgcfeaturehunter.ms2 import merge_across_files
+
+        merge_across_files.main(arg_dic)
+        visuals_mgf.main(arg_dic, mgf_name=merge_across_files.OUTPUT_MGF)
+        molecular_network.main(arg_dic, mgf_name=merge_across_files.OUTPUT_MGF, output_prefix="merged_molecular_network")
+
+
 def main():    
     config = load_config()
     args = get_args(config)
@@ -154,6 +179,10 @@ def main():
         },
         "ms2_binning_tolerance" : args.ms2_binning_tolerance,
         "ms2_binning_tolerance_rt" : args.ms2_binning_tolerance_rt,
+        "ms2_merge_ppm" : args.ms2_merge_ppm,
+        "ms2_merge_rt_tolerance" : args.ms2_merge_rt_tolerance,
+        "ms2_merge_min_cosine" : args.ms2_merge_min_cosine,
+        "ms2_merge_min_matched_peaks" : args.ms2_merge_min_matched_peaks,
         "elemental_single" : args.elemental_single,
         "filter_ratio" : args.filter_ratio,
         "mass_spectrum": args.mass_spectrum,
@@ -162,33 +191,14 @@ def main():
     }
 
     if args.ms2_only:
-        from bgcfeaturehunter.ms2 import make_ms2_consensus
-        from bgcfeaturehunter.ms2 import visuals_mgf
-        from bgcfeaturehunter.ms2 import mln as molecular_network
-
-        ms2_filepath = args.ms2_dir
-
-        make_ms2_consensus.main(ms2_filepath,arg_dic)
-        visuals_mgf.main(arg_dic)
-
-        molecular_network.main(arg_dic)
+        ms2_pipeline(args, arg_dic)
 
     elif args.ms2_dir is not None:
-        from bgcfeaturehunter.ms2 import make_ms2_consensus
-        from bgcfeaturehunter.ms2 import visuals_mgf
-        from bgcfeaturehunter.ms2 import mln as molecular_network
-
-        ms2_filepath = args.ms2_dir
-
         comparative_pipeline(args,config,arg_dic)
-        make_ms2_consensus.main(ms2_filepath,arg_dic)
-        visuals_mgf.main(arg_dic)
-
-        molecular_network.main(arg_dic)
+        ms2_pipeline(args, arg_dic)
 
     else:
         comparative_pipeline(args,config,arg_dic)
-
 
 
 if __name__ == "__main__":
