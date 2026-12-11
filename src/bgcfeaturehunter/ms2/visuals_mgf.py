@@ -133,6 +133,14 @@ def plot_mirror_spectrum(pdf, top, bottom, feature_mz, title, window,
                     f"{abs(adduct_mz - feature_peak_mz):.4f}  {name}", ha="center", va="bottom",
                     fontsize=7, color=color, bbox=dict(facecolor="white", edgecolor="none", pad=1))
 
+    is_bottom_feature = np.abs(bottom_mz - feature_mz) <= feature_tolerance
+    if is_bottom_feature.any():
+        bottom_feature_index = np.flatnonzero(is_bottom_feature)[np.argmax(bottom_intensity[is_bottom_feature])]
+        min_bottom_adduct_intensity = adduct_min_fraction * bottom_intensity[bottom_feature_index]
+        for name, index, color in _adduct_peaks(bottom_mz, bottom_intensity, bottom_mz[bottom_feature_index], known_differences, difference_tolerance, min_bottom_adduct_intensity):
+            ax.vlines(bottom_mz[index], 0, -bottom_intensity[index], color=color, linewidth=1.6, zorder=4)
+            ax.scatter(bottom_mz[index], -bottom_intensity[index], color=color, s=9, zorder=5)
+
     for peak_mz, peak_intensity, is_feature in zip(top_mz[is_labeled], top_intensity[is_labeled], is_top_feature[is_labeled]):
         ax.annotate(f"{peak_mz:.4f}", xy=(peak_mz, peak_intensity), xytext=(0, 6), textcoords="offset points",
                     ha="center", va="bottom", fontsize=7.5, rotation=30,

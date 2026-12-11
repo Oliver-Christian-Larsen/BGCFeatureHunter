@@ -373,9 +373,24 @@ class WaterfallPipeline:
 
                     if pd.notna(parent_id) and str(parent_id).strip() != "":
                         adduct = self.df["adduct"].loc[idx - 1]
-                        if adduct == "-H2O":
+                        if adduct == "-H2O" or adduct =="-2xH2O":
                             ax.set_title(
-                                f"m/z {target_mz:.4f}   |   RT {target_rt / 60:.2f} min \n Likely a waterloss",
+                                f"m/z {target_mz:.4f}   |   RT {target_rt / 60:.2f} min \n Likely a waterloss. Check MS1 spectrum",
+                                fontweight='bold', pad=20,
+                            )
+                        elif adduct == "+H2O" or adduct =="+2xH2O":
+                            ax.set_title(
+                                f"m/z {target_mz:.4f}   |   RT {target_rt / 60:.2f} min \n This product may have waterlosses. Check MS1 spectrum",
+                                fontweight='bold', pad=20,
+                            )
+                        elif adduct == "+NH4":
+                            ax.set_title(
+                                f"m/z {target_mz:.4f}   |   RT {target_rt / 60:.2f} min \n This may be ammonium adduct. Check MS1 spectrum",
+                                fontweight='bold', pad=20,
+                            )
+                        elif adduct == "-NH3":
+                            ax.set_title(
+                                f"m/z {target_mz:.4f}   |   RT {target_rt / 60:.2f} min \n THis may be an ammonium neutral loss. Check MS1 spectrum",
                                 fontweight='bold', pad=20,
                             )
                         else:
@@ -385,7 +400,7 @@ class WaterfallPipeline:
                             )
                     else:
                         ax.set_title(
-                        f"m/z {target_mz:.4f}   |   RT {target_rt / 60:.2f} min \n This is probably not an adduct or waterloss \n",
+                        f"m/z {target_mz:.4f}   |   RT {target_rt / 60:.2f} min \n Did not find any adducts from the featurefile \n If any are shown in the MS1 spectrum, check retentiontime",
                         fontweight='bold', pad=20,
                     )
                 except:

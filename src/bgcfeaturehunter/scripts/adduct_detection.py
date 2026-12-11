@@ -29,7 +29,6 @@ def detect_adducts(config,unique_data,arg_dic):
     adducts_df = unique_data.copy()
     adducts_df["adduct"] = adduct
     adducts_df["adduct_parent_id"] = parent_id
-    print(adducts_df)
 
     
     return adducts_df

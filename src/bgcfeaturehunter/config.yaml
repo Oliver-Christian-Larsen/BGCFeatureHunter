@@ -5,12 +5,11 @@ adducts:
   +H2O: +18.01056
   -H2O: -18.01056
   -2xH2O: -36.02113
+  +2xH2O: 36.02113
   -NH3 : -17.02655
   K+: 37.95588
   Na+: 21.98194
   NH4+ : 17.02655
-  +CH2: 14.01565
-  -CH2: -14.01565
 fdr:
   keep_complement: false
   min_distance: 1
