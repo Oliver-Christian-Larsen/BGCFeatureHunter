@@ -19,6 +19,7 @@ def make_filtering_processor():
         filters=[
             "harmonize_missing_entries",
             ("require_minimum_number_of_peaks", {"n_required": 5}),
+            ("select_by_relative_intensity", {"intensity_from": 0.05})
         ]
     )
 
