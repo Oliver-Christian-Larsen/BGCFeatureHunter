@@ -368,46 +368,11 @@ class WaterfallPipeline:
                 ax.set_zlabel("Intensity", labelpad=15, fontweight='bold')
                 ax.set_yticks([])
 
-                try:
-                    parent_id = self.df.loc[idx - 1, "adduct_parent_id"]
 
-                    if pd.notna(parent_id) and str(parent_id).strip() != "":
-                        adduct = self.df["adduct"].loc[idx - 1]
-                        if adduct == "-H2O" or adduct =="-2xH2O":
-                            ax.set_title(
-                                f"m/z {target_mz:.4f}   |   RT {target_rt / 60:.2f} min \n Likely a waterloss. Check MS1 spectrum",
-                                fontweight='bold', pad=20,
-                            )
-                        elif adduct == "+H2O" or adduct =="+2xH2O":
-                            ax.set_title(
-                                f"m/z {target_mz:.4f}   |   RT {target_rt / 60:.2f} min \n This product may have waterlosses. Check MS1 spectrum",
-                                fontweight='bold', pad=20,
-                            )
-                        elif adduct == "+NH4":
-                            ax.set_title(
-                                f"m/z {target_mz:.4f}   |   RT {target_rt / 60:.2f} min \n This may be ammonium adduct. Check MS1 spectrum",
-                                fontweight='bold', pad=20,
-                            )
-                        elif adduct == "-NH3":
-                            ax.set_title(
-                                f"m/z {target_mz:.4f}   |   RT {target_rt / 60:.2f} min \n THis may be an ammonium neutral loss. Check MS1 spectrum",
-                                fontweight='bold', pad=20,
-                            )
-                        else:
-                            ax.set_title(
-                                f"m/z {target_mz:.4f}   |   RT {target_rt / 60:.2f} min \n likely {adduct} adduct",
-                                fontweight='bold', pad=20,
-                            )
-                    else:
-                        ax.set_title(
-                        f"m/z {target_mz:.4f}   |   RT {target_rt / 60:.2f} min \n Did not find any neutral losses from the featurefile \n If any are shown in the MS1 spectrum, check retentiontime",
-                        fontweight='bold', pad=20,
-                    )
-                except:
-                        ax.set_title(
-                        f"m/z {target_mz:.4f}   |   RT {target_rt / 60:.2f} min",
-                        fontweight='bold', pad=20,
-                    )
+                ax.set_title(
+                    f"m/z {target_mz:.4f}   |   RT {target_rt / 60:.2f} min",
+                    fontweight='bold', pad=20,
+                )
 
                 ax.legend(
                     handles       = self._legend_handles(arg_dic),

@@ -35,7 +35,7 @@ def get_args(config):
     parser.add_argument('--out', type=str,  default= "./output", help='The output filepath')
     
     parser.add_argument('--no_pdf', action='store_true', help='Flag to disable the production of the waterfall pdf')
-    parser.add_argument('--adducts', action='store_true', help='Detect adducts. Only runs on the features in the unique features list')
+#    parser.add_argument('--adducts', action='store_true', help='Detect adducts. Only runs on the features in the unique features list')
     parser.add_argument('--fdr', action='store_true', help='Run the FDR permutation test after the pipeline (settings in config.yaml)')
     
     parser.add_argument('--mass_spectrum', nargs='*', metavar='PRESET', help=f'Add a WT/KO mirror MS1 spectrum after each waterfall, one page per preset ({", ".join(ms1_presets)}). Without a preset, ms1_spectrum.default_windows in config.yaml is used%(default).0s')
@@ -53,6 +53,9 @@ def get_args(config):
     parser.add_argument('--ms2_binning_tolerance_rt', type=float, default=10.0, help="Time to have passed between two MS2 spectra of same precursor m/z / ce pair to make a new consensus group. Must be larger than the time between scans")
 
     args = parser.parse_args()
+    bad = set(args.mass_spectrum or []) - set(ms1_presets)
+    if bad:
+        parser.error(f"Unknown --mass_spectrum preset(s): {', '.join(bad)}. Choose from {', '.join(ms1_presets)}")
 
 
     if args.elemental_feature_file is not None and not args.elemental:
@@ -98,8 +101,8 @@ def comparative_pipeline(args,config,arg_dic):
         FDR.main(config, arg_dic, conditions)
     
     mass_deficit.main(arg_dic)
-    if args.adducts:
-        adduct_detection.main(config,arg_dic)
+#    if args.adducts:
+#        adduct_detection.main(config,arg_dic)
     
     if args.elemental:
         from bgcfeaturehunter.elemental import calculate_MF
