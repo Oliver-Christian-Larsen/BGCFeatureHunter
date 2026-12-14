@@ -13,15 +13,15 @@ def get_args(config):
     ms1_presets = list(config["ms1_spectrum"]["presets"])
 
 
-    parser = argparse.ArgumentParser(description='Allow user to costumize the workflow, for their needs',formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    parser = argparse.ArgumentParser(description='Allow user to customize the workflow, for their needs',formatter_class=argparse.ArgumentDefaultsHelpFormatter)
 
     parser.add_argument('--noise_threshold', type=float, default=10000.0, help="Noise threshold used in the preprocessing pipeline")
 
-    parser.add_argument('--filter_ratio', type=float, default=0.8, help="FIltering ratio. Must be present in X/Y number of samples to be be retained during filtering")
+    parser.add_argument('--filter_ratio', type=float, default=0.8, help="Filtering ratio. Must be present in X/Y number of samples to be be retained during filtering")
 
     parser.add_argument('--media', type=str, nargs='+', help='One or more names of the media used. Use substrings, that are present in the mzML filename, eg. PDA.')
     
-    parser.add_argument('--blank', type=str, help='The substring used to identify the samples from the blank if used. It will be subtracted, so both injection blanks and media backgrounds are accepted (currently does nothing)')
+    #parser.add_argument('--blank', type=str, help='The substring used to identify the samples from the blank if used. It will be subtracted, so both injection blanks and media backgrounds are accepted (currently does nothing)')
     
     parser.add_argument('--wt', type=str, default="WT", help='The substring used to identify the samples from the WT, or background')
     parser.add_argument('--ko', type=str, default="KO", help='The substring used to identify the samples from the deletion mutant')
