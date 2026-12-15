@@ -21,7 +21,7 @@ def get_args(config):
 
     parser.add_argument('--media', type=str, nargs='+', help='One or more names of the media used. Use substrings, that are present in the mzML filename, eg. PDA.')
     
-    #parser.add_argument('--blank', type=str, help='The substring used to identify the samples from the blank if used. It will be subtracted, so both injection blanks and media backgrounds are accepted (currently does nothing)')
+    parser.add_argument('--blank', type=str, help='The substring used to identify the samples from the blank if used. It will be subtracted, so both injection blanks and media backgrounds are accepted (currently does nothing)')
     
     parser.add_argument('--wt', type=str, default="WT", help='The substring used to identify the samples from the WT, or background')
     parser.add_argument('--ko', type=str, default="KO", help='The substring used to identify the samples from the deletion mutant')
@@ -173,7 +173,7 @@ def main():
             "OE": args.oe_display,
         },
         "media" : args.media or [],
-#        "blank": args.blank,
+        "blank": args.blank,
         "paths" : {
             "mzml" : args.mzml,
             "out" : args.out,
