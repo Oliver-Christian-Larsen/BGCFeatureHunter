@@ -173,7 +173,7 @@ def main():
             "OE": args.oe_display,
         },
         "media" : args.media or [],
-        "blank": args.blank,
+#        "blank": args.blank,
         "paths" : {
             "mzml" : args.mzml,
             "out" : args.out,
