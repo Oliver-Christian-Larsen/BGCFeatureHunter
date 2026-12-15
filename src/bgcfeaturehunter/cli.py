@@ -1,7 +1,13 @@
 import argparse
 import os
 from importlib.resources import files
+from importlib.metadata import version, PackageNotFoundError
 import yaml
+import json
+
+import sys
+import shlex
+from datetime import datetime
 
 def load_config():
     config = files("bgcfeaturehunter").joinpath("config.yaml").read_text()
@@ -77,6 +83,9 @@ def get_args(config):
     if args.ms2_merge_files and args.ms2_dir is None:
         parser.error("--ms2_merge_files requires --ms2_dir")
 
+    os.makedirs(args.out, exist_ok=True)
+
+
     return args
 
 
@@ -135,6 +144,8 @@ def comparative_pipeline(args,config,arg_dic):
             pipe = waterfall.WaterfallPipeline(arg_dic, classified_files)
             pipe.run(arg_dic, config)
 
+    return classified_files
+
 
 def ms2_pipeline(args, arg_dic):
     from bgcfeaturehunter.ms2 import make_ms2_consensus
@@ -153,10 +164,37 @@ def ms2_pipeline(args, arg_dic):
         molecular_network.main(arg_dic, mgf_name=merge_across_files.OUTPUT_MGF, output_prefix="merged_molecular_network")
 
 
+
+def save_run_info(arg_dic,classified_files,final_config):
+
+    log_dir = os.path.join(arg_dic["paths"]["out"],"logs")
+
+    os.makedirs(log_dir, exist_ok=True)
+
+    with open(os.path.join(log_dir, "CONFIG.json"), "w") as f:
+        json.dump(final_config, f, indent=4) 
+
+    try:
+        pkg_version = version("bgcfeaturehunter")
+    except PackageNotFoundError:
+        pkg_version = "unknown"
+
+    with open(os.path.join(log_dir, "run.log"), "w") as f:
+        f.write(f"# {datetime.now().isoformat(timespec='seconds')}\n")
+        f.write(f"# cwd: {os.getcwd()}\n")
+        f.write(f"# python: {sys.executable}\n")
+        f.write(f"# bgcfeaturehunter version: {pkg_version}\n")
+        f.write(shlex.join(sys.argv) + "\n\n")
+        f.write("#classified files:\n")
+        for info in classified_files:
+            f.write(f"{info['filename']} group={info['group']}  media={info['media']} \n")
+
+    
+
 def main():    
     config = load_config()
     args = get_args(config)
-
+    
 
     arg_dic = {
         "strain" : {
@@ -192,16 +230,21 @@ def main():
         "networking_mass_diff" : args.ms2_networking_diff,
 
     }
+    final_config = config | arg_dic
 
     if args.ms2_only:
         ms2_pipeline(args, arg_dic)
 
     elif args.ms2_dir is not None:
-        comparative_pipeline(args,config,arg_dic)
+        classified_files = comparative_pipeline(args,config,arg_dic)
         ms2_pipeline(args, arg_dic)
 
     else:
-        comparative_pipeline(args,config,arg_dic)
+        classified_files = comparative_pipeline(args,config,arg_dic)
+
+    save_run_info(arg_dic,classified_files,final_config)
+
+
 
 
 if __name__ == "__main__":
