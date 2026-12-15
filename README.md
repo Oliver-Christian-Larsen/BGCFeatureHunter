@@ -72,26 +72,26 @@ The results are found in the output folder, including `waterfall.pdf`, a waterfa
 
 The pipeline supports handling of MS2 spectra, where if you supply targeted MS2 runs (in .mzML format) of your features of interest. Put your files in a directory, and give the path to the `--ms2_dir` flag. The pipeline then constructs consensus MS2 spectra, and calculates a pair-wise modified cosine score between the entries. Additionally, a .pdf will show the MS2 spectra, for you to solve. If you have run a targeted acquisition in multiple runs, you may sum across files, using the `--ms2_merge_files` flag. The workflow may be run in a `--ms2_only` mode, where no comparative analysis is run. It is advised to run in this mode, after targeted MS2 acquisition.
 
-
+A config folder in the output folder will have the arguments parsed, the config, and CLI call.
 
 ## Citation
 The workflow is based on multiple tools. If you use this software in a publication, please cite the following tools:
-OpenMS 3 (https://doi.org/10.1038/s41592-024-02197-7)
-PyOpenMS (https://doi.org/10.1002/pmic.201300246)
-matplotlib (https://doi.org/10.1109/MCSE.2007.55)
-pandas (https://doi.org/10.5281/zenodo.3509134)
-NumPy (https://doi.org/10.1038/s41586-020-2649-2)
-scikit-learn (https://dl.acm.org/doi/10.1145/2786984.2786995)
+OpenMS 3 (https://doi.org/10.1038/s41592-024-02197-7) (comparative workflow)
+PyOpenMS (https://doi.org/10.1002/pmic.201300246) (comparative workflow)
+matplotlib (https://doi.org/10.1109/MCSE.2007.55) (any graphics)
+pandas (https://doi.org/10.5281/zenodo.3509134) (entire workflow)
+NumPy (https://doi.org/10.1038/s41586-020-2649-2) (entire workflow)
+scikit-learn (https://dl.acm.org/doi/10.1145/2786984.2786995) (PCA)
 
 MS2:
-MatchMS (https://doi.org/10.26434/chemrxiv.15013584/v1)
-NetworkX (https://doi.org/10.25080/TCWV9851)
+MatchMS (https://doi.org/10.26434/chemrxiv.15013584/v1) (Molecular networking, or summing across files)
+NetworkX (https://doi.org/10.25080/TCWV9851) (Molecular network)
 
 Molecular Formula:
-find-mfs v. 0.4.0 (https://github.com/mhagar/find-mfs)
+find-mfs v. 0.4.0 (https://github.com/mhagar/find-mfs) (The molecular formula calculation)
 Please cite the listed papers on the github page as well.
 
 
 
 
-Feel free to reach out @ ocl@bio.aau.dk.
+Feel free to reach out @ ocl@bio.aau.dk, or leave any issues if you find some, or have suggestions.
