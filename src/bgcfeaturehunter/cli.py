@@ -231,6 +231,7 @@ def main():
 
     }
     final_config = config | arg_dic
+    classified_files = []
 
     if args.ms2_only:
         ms2_pipeline(args, arg_dic)
