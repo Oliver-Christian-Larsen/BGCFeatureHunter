@@ -131,6 +131,7 @@ Many different options await, many of them encompassing different thresholds, de
 
 
 ## Citation
+If you use this program, please cite using the CITATION.cff.
 The workflow is based on multiple tools. If you use this software in a publication, please cite the following tools:
 
 pandas (https://doi.org/10.5281/zenodo.3509134) (entire workflow) <br/>
