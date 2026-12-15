@@ -85,17 +85,16 @@ matplotlib (https://doi.org/10.1109/MCSE.2007.55)
 
 
 ### Comparative workflow
-OpenMS 3 (https://doi.org/10.1038/s41592-024-02197-7) (comparative workflow)
-PyOpenMS (https://doi.org/10.1002/pmic.201300246) (comparative workflow)
-
+OpenMS 3 (https://doi.org/10.1038/s41592-024-02197-7) (comparative workflow)<br/>
+PyOpenMS (https://doi.org/10.1002/pmic.201300246) (comparative workflow)<br/>
 scikit-learn (https://dl.acm.org/doi/10.1145/2786984.2786995) (PCA)
 
 ### Comparative workflow
-MatchMS (https://doi.org/10.26434/chemrxiv.15013584/v1) (Molecular networking, or summing across files)
+MatchMS (https://doi.org/10.26434/chemrxiv.15013584/v1) (Molecular networking, or summing across files) <br/>
 NetworkX (https://doi.org/10.25080/TCWV9851) (Molecular network)
 
 ### Molecular Formula:
-find-mfs v. 0.4.0 (https://github.com/mhagar/find-mfs) (The molecular formula calculation)
+find-mfs v. 0.4.0 (https://github.com/mhagar/find-mfs) (The molecular formula calculation)<br/>
 Please cite the listed papers on the github page as well.
 
 
