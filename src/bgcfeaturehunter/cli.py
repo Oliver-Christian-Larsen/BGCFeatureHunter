@@ -164,6 +164,14 @@ def ms2_pipeline(args, arg_dic):
         molecular_network.main(arg_dic, mgf_name=merge_across_files.OUTPUT_MGF, output_prefix="merged_molecular_network")
 
 
+def deep_merge(base, override):
+    merged = dict(base)
+    for key, value in override.items():
+        if isinstance(value, dict) and isinstance(merged.get(key), dict):
+            merged[key] = deep_merge(merged[key], value)
+        else:
+            merged[key] = value
+    return merged
 
 def save_run_info(arg_dic,classified_files,final_config):
 
@@ -230,7 +238,8 @@ def main():
         "networking_mass_diff" : args.ms2_networking_diff,
 
     }
-    final_config = config | arg_dic
+    config["filter"]["present_ratio"] = args.filter_ratio
+    final_config = deep_merge(config, arg_dic)
     classified_files = []
 
     if args.ms2_only:
