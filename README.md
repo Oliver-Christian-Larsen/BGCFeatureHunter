@@ -1,6 +1,6 @@
 # BGCFeatureHunter
 
-A simple PyOpenMS-based pipeline for detection and visualization of candidate features originating from a genetically engineered biosynthetic gene cluster (gene deletions, overexpression, heterologous expression). If used to analyze features from heterologous expression analysis, and not gene knockout studies, use the --ko flag to point to the background, and --wt to point to the heterologous expression files.
+A simple PyOpenMS-based pipeline for detection and visualization of candidate features originating from a genetically engineered biosynthetic gene cluster (gene deletions, overexpression, heterologous expression). It is **strongly** advised to use at least 5 replicates of each group, all run consecutively. Less than 3 replicates is likely to give many false positives. If used to analyze features from heterologous expression analysis, and not gene knockout studies, use the --ko flag to point to the background, and --wt to point to the heterologous expression files.
 
 The input is calibrated, centroided .mzML files. msconvert from ProteoWizard is a useful tool for converting your files.
 Briefly, the workflow is as follows:
