@@ -19,7 +19,7 @@ dependencies = [
     "pyyaml>=6.0",
     "find-mfs==0.4.0",
     "networkx>=3.7",
-    "matchms>=1.0.0"
+    "matchms==1.0.0"
 ]
 
 [project.scripts]
