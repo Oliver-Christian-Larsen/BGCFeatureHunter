@@ -76,12 +76,18 @@ A config folder in the output folder will have the arguments parsed, the config,
 
 ## Citation
 The workflow is based on multiple tools. If you use this software in a publication, please cite the following tools:
-### Comparative workflow
-OpenMS 3 (https://doi.org/10.1038/s41592-024-02197-7) (comparative workflow)
-PyOpenMS (https://doi.org/10.1002/pmic.201300246) (comparative workflow)
-matplotlib (https://doi.org/10.1109/MCSE.2007.55) (any graphics)
+
 pandas (https://doi.org/10.5281/zenodo.3509134) (entire workflow)
 NumPy (https://doi.org/10.1038/s41586-020-2649-2) (entire workflow)
+
+### Graphics
+matplotlib (https://doi.org/10.1109/MCSE.2007.55)
+
+
+### Comparative workflow
+OpenMS 3 (https://doi.org/10.1038/s41592-024-02197-7) (comparative workflow)<br/>
+PyOpenMS (https://doi.org/10.1002/pmic.201300246) (comparative workflow)
+
 scikit-learn (https://dl.acm.org/doi/10.1145/2786984.2786995) (PCA)
 
 ### Comparative workflow
