@@ -31,10 +31,18 @@ Activate your environment:
 ```
 conda activate bgcfeaturehunter
 ```
-Install:
+To install the tagged version 0.2.0, install using:
+```
+pip install git+https://github.com/Oliver-Christian-Larsen/BGCFeatureHunter@v0.2.0
+```
+
+If you prefer the development build, install directly:
+
 ```
 pip install git+https://github.com/Oliver-Christian-Larsen/BGCFeatureHunter
 ```
+
+
 Inspect settings:
 ```
 bgcfeaturehunter --help
